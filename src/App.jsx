@@ -140,6 +140,109 @@ function readSavedWishlist() {
   }
 }
 
+function useDraggableLauncher(storageKey, elementRef) {
+  const [position, setPosition] = useState(null)
+  const dragRef = useRef(null)
+  const suppressClickRef = useRef(false)
+  const clampPosition = useCallback((candidate, element = elementRef.current) => {
+    if (!element) return candidate
+    const bounds = element.getBoundingClientRect()
+    const margin = 8
+    return {
+      left: Math.min(Math.max(margin, candidate.left), Math.max(margin, window.innerWidth - bounds.width - margin)),
+      top: Math.min(Math.max(margin, candidate.top), Math.max(margin, window.innerHeight - bounds.height - margin)),
+    }
+  }, [elementRef])
+
+  useEffect(() => {
+    const element = elementRef.current
+    if (!element) return
+    const bounds = element.getBoundingClientRect()
+    let initialPosition = { left: bounds.left, top: bounds.top }
+    try {
+      const savedPosition = JSON.parse(window.localStorage.getItem(storageKey) || 'null')
+      if (Number.isFinite(savedPosition?.left) && Number.isFinite(savedPosition?.top)) {
+        initialPosition = savedPosition
+      }
+    } catch (error) {
+      console.error(`Could not read the saved ${storageKey} position:`, error)
+    }
+    setPosition(clampPosition(initialPosition, element))
+  }, [clampPosition, elementRef, storageKey])
+
+  useEffect(() => {
+    if (!position) return
+    try {
+      window.localStorage.setItem(storageKey, JSON.stringify(position))
+    } catch (error) {
+      console.error(`Could not save the ${storageKey} position:`, error)
+    }
+  }, [position, storageKey])
+
+  useEffect(() => {
+    const keepOnScreen = () => {
+      setPosition((current) => current ? clampPosition(current) : current)
+    }
+    window.addEventListener('resize', keepOnScreen)
+    return () => window.removeEventListener('resize', keepOnScreen)
+  }, [clampPosition])
+
+  const onPointerDown = (event) => {
+    if (event.button !== 0 || !elementRef.current) return
+    const bounds = elementRef.current.getBoundingClientRect()
+    dragRef.current = {
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      left: bounds.left,
+      top: bounds.top,
+      moved: false,
+    }
+    event.currentTarget.setPointerCapture?.(event.pointerId)
+  }
+
+  const onPointerMove = (event) => {
+    const drag = dragRef.current
+    if (!drag || drag.pointerId !== event.pointerId) return
+    const deltaX = event.clientX - drag.startX
+    const deltaY = event.clientY - drag.startY
+    if (!drag.moved && Math.abs(deltaX) + Math.abs(deltaY) < 5) return
+    drag.moved = true
+    suppressClickRef.current = true
+    setPosition(clampPosition({ left: drag.left + deltaX, top: drag.top + deltaY }))
+  }
+
+  const finishDrag = (event) => {
+    const drag = dragRef.current
+    if (!drag || drag.pointerId !== event.pointerId) return
+    dragRef.current = null
+    if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+    if (drag.moved) window.setTimeout(() => { suppressClickRef.current = false }, 250)
+  }
+
+  const handleClick = (event, activate) => {
+    if (suppressClickRef.current) {
+      event.preventDefault()
+      event.stopPropagation()
+      suppressClickRef.current = false
+      return
+    }
+    activate()
+  }
+
+  return {
+    position,
+    style: position ? { left: position.left, top: position.top, right: 'auto', bottom: 'auto' } : undefined,
+    onPointerDown,
+    onPointerMove,
+    onPointerUp: finishDrag,
+    onPointerCancel: finishDrag,
+    handleClick,
+  }
+}
+
 function colorSwatch(color) {
   const swatches = {
     black: '#171717',
@@ -178,7 +281,7 @@ function ProductDiscountTicker({ products }) {
   )
 }
 
-function AllProductsRunningBar({ products, renderProductCard }) {
+function AllProductsRunningBar({ products, renderProductCard, title, eyebrow }) {
   const [canScrollLeft, setCanScrollLeft] = useState(false)
   const [canScrollRight, setCanScrollRight] = useState(true)
   const viewportRef = useRef(null)
@@ -200,10 +303,10 @@ function AllProductsRunningBar({ products, renderProductCard }) {
   }
 
   return (
-    <section className="all-products-running-section" aria-label="All products">
+    <section className="all-products-running-section" aria-label={title}>
       <div className="all-products-running-heading">
-        <p className="eyebrow">BROWSE THE FULL RANGE</p>
-        <h2>ALL PRODUCTS</h2>
+        <p className="eyebrow">{eyebrow}</p>
+        <h2>{title}</h2>
       </div>
       <div className="all-products-running-carousel">
         <button
@@ -701,6 +804,27 @@ function CustomerSupportAgent() {
     },
   ])
   const messagesEndRef = useRef(null)
+  const launcherRef = useRef(null)
+  const launcherDrag = useDraggableLauncher('shayyan-support-launcher-position', launcherRef)
+  const supportPanelWidth = window.innerWidth <= 900
+    ? window.innerWidth - 24
+    : Math.min(370, window.innerWidth - 32)
+  const supportPanelMaxHeight = window.innerWidth <= 900
+    ? window.innerHeight - 150
+    : Math.min(600, window.innerHeight - 190)
+  const launcherPosition = launcherDrag.position || { left: 24, top: 108 }
+  const supportPanelLeft = Math.min(
+    Math.max(8, launcherPosition.left),
+    Math.max(8, window.innerWidth - supportPanelWidth - 8),
+  )
+  const launcherHeight = window.innerWidth <= 900 ? 48 : 50
+  const panelAboveLauncher = launcherPosition.top - supportPanelMaxHeight - 12 >= 8
+  const supportPanelTop = panelAboveLauncher
+    ? launcherPosition.top - supportPanelMaxHeight - 12
+    : Math.min(
+      window.innerHeight - supportPanelMaxHeight - 8,
+      launcherPosition.top + launcherHeight + 12,
+    )
 
   useEffect(() => {
     if (open) messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' })
@@ -741,9 +865,14 @@ function CustomerSupportAgent() {
   }
 
   return (
-    <div className="customer-support-agent">
+    <div className="customer-support-agent" ref={launcherRef} style={launcherDrag.style}>
       {open && (
-        <section className="customer-support-panel" role="dialog" aria-label="Shayyan customer support">
+        <section
+          className="customer-support-panel"
+          style={{ left: supportPanelLeft, top: Math.max(8, supportPanelTop) }}
+          role="dialog"
+          aria-label="Shayyan customer support"
+        >
           <header className="customer-support-header">
             <div className="customer-support-avatar"><MessageCircle size={18} /></div>
             <div><strong>Shayyan Support</strong><span>AI assistant · Urdu &amp; English</span></div>
@@ -789,9 +918,14 @@ function CustomerSupportAgent() {
       <button
         type="button"
         className={`customer-support-launcher${open ? ' open' : ''}`}
-        onClick={() => setOpen((value) => !value)}
+        onPointerDown={launcherDrag.onPointerDown}
+        onPointerMove={launcherDrag.onPointerMove}
+        onPointerUp={launcherDrag.onPointerUp}
+        onPointerCancel={launcherDrag.onPointerCancel}
+        onClick={(event) => launcherDrag.handleClick(event, () => setOpen((value) => !value))}
         aria-expanded={open}
         aria-label={open ? 'Close Shayyan AI support' : 'Open Shayyan AI support'}
+        title="Drag to move support"
       >
         {open ? <X size={21} /> : <MessageCircle size={21} />}
         <span>{open ? 'Close chat' : 'Ask us'}</span>
@@ -1014,6 +1148,8 @@ function StorefrontSpinLauncher() {
   const [sessionLoading, setSessionLoading] = useState(Boolean(customerAuth))
   const [sessionError, setSessionError] = useState('')
   const [open, setOpen] = useState(false)
+  const launcherRef = useRef(null)
+  const launcherDrag = useDraggableLauncher('shayyan-spin-launcher-position', launcherRef)
   const rewards = useCustomerDiscountRewards(session)
 
   useEffect(() => {
@@ -1052,7 +1188,19 @@ function StorefrontSpinLauncher() {
 
   return (
     <>
-      <button className="discount-spin-launcher" type="button" onClick={() => setOpen(true)} aria-label="Open Spin and Win rewards">
+      <button
+        ref={launcherRef}
+        className="discount-spin-launcher"
+        type="button"
+        style={launcherDrag.style}
+        onPointerDown={launcherDrag.onPointerDown}
+        onPointerMove={launcherDrag.onPointerMove}
+        onPointerUp={launcherDrag.onPointerUp}
+        onPointerCancel={launcherDrag.onPointerCancel}
+        onClick={(event) => launcherDrag.handleClick(event, () => setOpen(true))}
+        aria-label="Open Spin and Win rewards"
+        title="Drag to move Spin & Win"
+      >
         <span className="discount-spin-launcher-logo" aria-hidden="true"><span>SG</span></span>
         <span>Spin &amp; Win</span>
       </button>
@@ -2590,7 +2738,7 @@ function ShopPage({
   const [minimumPrice, setMinimumPrice] = useState('')
   const [maximumPrice, setMaximumPrice] = useState('')
   const [sort, setSort] = useState('newest')
-  const selectedParentCategory = selectedCategory === 'Discounted' ? null : categories.find((category) => category.name === selectedCategory
+  const selectedParentCategory = ['Discounted', 'New arrivals'].includes(selectedCategory) ? null : categories.find((category) => category.name === selectedCategory
     || (category.items || []).some((item) => normalizeProductType(item) === normalizeProductType(selectedCategory)))
   const resolvedMainCategory = mainCategory || selectedParentCategory?.name || ''
   const resolvedSubcategory = subcategory || (selectedParentCategory && selectedParentCategory.name !== selectedCategory ? selectedCategory : '')
@@ -2603,7 +2751,9 @@ function ShopPage({
     const matchesText = `${product.name} ${product.main_category || ''} ${productSubcategory || ''} ${product.product_type || ''}`
       .toLowerCase().includes(query.trim().toLowerCase())
     return matchesText
-      && (selectedCategory !== 'Discounted' || hasProductDiscount(product))
+      && (selectedCategory === 'New arrivals'
+        ? product.new_arrival
+        : selectedCategory !== 'Discounted' || hasProductDiscount(product))
       && (!resolvedMainCategory || product.main_category === resolvedMainCategory)
       && (!resolvedSubcategory || normalizeProductType(productSubcategory) === normalizeProductType(resolvedSubcategory))
       && (!size || (product.sizes || []).includes(size))
@@ -2651,7 +2801,16 @@ function ShopPage({
       </header>
       <main className="shop-page-main">
         <div className="shop-page-heading">
-          <div><p className="eyebrow">SHAYYAN GARMENTS · SHOP</p><h1>Explore the collection</h1></div>
+          <div>
+            <p className="eyebrow">SHAYYAN GARMENTS · SHOP</p>
+            <h1>
+              {selectedCategory === 'New arrivals'
+                ? 'New arrivals'
+                : selectedCategory === 'Discounted'
+                  ? 'Sale picks'
+                  : selectedCategory === 'All' ? 'Explore the collection' : selectedCategory}
+            </h1>
+          </div>
           <span>{filteredProducts.length} {filteredProducts.length === 1 ? 'product' : 'products'}</span>
         </div>
         <div className="shop-filter-grid">
@@ -2706,6 +2865,185 @@ function ShopPage({
         />
       )}
     </div>
+  )
+}
+
+function ProductReviews({ productId }) {
+  const [reviews, setReviews] = useState([])
+  const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState('')
+  const [session, setSession] = useState(null)
+  const [sessionLoading, setSessionLoading] = useState(Boolean(customerAuth))
+  const [rating, setRating] = useState(5)
+  const [reviewText, setReviewText] = useState('')
+  const [submitting, setSubmitting] = useState(false)
+  const [submitError, setSubmitError] = useState('')
+  const [notice, setNotice] = useState('')
+
+  useEffect(() => {
+    let active = true
+    const controller = new AbortController()
+    fetch(`/api/products/${encodeURIComponent(productId)}/reviews`, { signal: controller.signal })
+      .then(async (response) => {
+        const result = await response.json()
+        if (!response.ok) throw new Error(result?.error || 'Could not load product reviews.')
+        if (!Array.isArray(result?.reviews)) throw new Error('The review list could not be read.')
+        return result.reviews
+      })
+      .then((loadedReviews) => {
+        if (active) setReviews(loadedReviews)
+      })
+      .catch((error) => {
+        if (active && error.name !== 'AbortError') setLoadError(error.message || 'Could not load product reviews.')
+      })
+      .finally(() => {
+        if (active) setLoading(false)
+      })
+    return () => {
+      active = false
+      controller.abort()
+    }
+  }, [productId])
+
+  useEffect(() => {
+    let active = true
+    if (!customerAuth) return undefined
+    customerAuth.auth.getSession().then(({ data, error }) => {
+      if (!active) return
+      if (error) setSubmitError(error.message)
+      setSession(data.session)
+      setSessionLoading(false)
+    }).catch((error) => {
+      if (!active) return
+      setSubmitError(error.message || 'Could not check your sign-in status.')
+      setSessionLoading(false)
+    })
+    const { data: { subscription } } = customerAuth.auth.onAuthStateChange((_event, nextSession) => {
+      if (!active) return
+      setSession(nextSession)
+      setSubmitError('')
+    })
+    return () => {
+      active = false
+      subscription.unsubscribe()
+    }
+  }, [])
+
+  const averageRating = reviews.length
+    ? reviews.reduce((total, item) => total + item.rating, 0) / reviews.length
+    : 0
+
+  const submitReview = async (event) => {
+    event.preventDefault()
+    if (!customerAuth || !session) {
+      setSubmitError('Sign in before submitting a review.')
+      return
+    }
+    setSubmitting(true)
+    setSubmitError('')
+    setNotice('')
+    try {
+      const response = await fetch(`/api/products/${encodeURIComponent(productId)}/reviews`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ rating, review: reviewText.trim() }),
+      })
+      const result = await response.json()
+      if (!response.ok) throw new Error(result?.error || 'Could not submit your review.')
+      if (!result?.review?.id) throw new Error('The review was submitted but could not be displayed.')
+      setReviews((current) => [result.review, ...current])
+      setReviewText('')
+      setRating(5)
+      setNotice('Thank you — your verified review is now public.')
+    } catch (error) {
+      setSubmitError(error.message || 'Could not submit your review.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <section className="product-reviews" aria-labelledby="product-reviews-title">
+      <header className="product-reviews-heading">
+        <div>
+          <p className="eyebrow">CUSTOMER FEEDBACK</p>
+          <h2 id="product-reviews-title">Ratings &amp; reviews</h2>
+        </div>
+        <div className="product-reviews-average">
+          <strong>{reviews.length ? averageRating.toFixed(1) : '—'}</strong>
+          <span>{reviews.length ? `${reviews.length} ${reviews.length === 1 ? 'review' : 'reviews'}` : 'No ratings yet'}</span>
+        </div>
+      </header>
+      <p className="product-review-eligibility">
+        Only signed-in customers with a delivered order for this product can post. Reviews appear publicly as soon as they are submitted.
+      </p>
+      {sessionLoading ? (
+        <p className="catalog-state">Checking your account…</p>
+      ) : session ? (
+        <form className="product-review-form" onSubmit={submitReview}>
+          <fieldset>
+            <legend>Your rating</legend>
+            <div className="product-review-rating-input">
+              {[1, 2, 3, 4, 5].map((value) => (
+                <button
+                  type="button"
+                  key={value}
+                  aria-label={`Rate ${value} out of 5`}
+                  aria-pressed={rating === value}
+                  onClick={() => setRating(value)}
+                >
+                  <Star size={20} fill={value <= rating ? 'currentColor' : 'none'} />
+                </button>
+              ))}
+            </div>
+          </fieldset>
+          <label>
+            Your review
+            <textarea
+              value={reviewText}
+              onChange={(event) => setReviewText(event.target.value)}
+              minLength={5}
+              maxLength={2000}
+              required
+              placeholder="Share what you liked about this product…"
+              rows={4}
+            />
+          </label>
+          {submitError && <p className="auth-feedback error" role="alert">{submitError}</p>}
+          {notice && <p className="auth-feedback success" role="status">{notice}</p>}
+          <button className="primary-button" type="submit" disabled={submitting || reviewText.trim().length < 5}>
+            {submitting ? 'Submitting…' : 'Submit review'} <ArrowRight size={16} />
+          </button>
+        </form>
+      ) : (
+        <div className="product-review-signin">
+          {!customerAuth && <p className="auth-feedback error" role="alert">Customer sign-in is not configured.</p>}
+          {customerAuth && <a className="primary-button" href="#auth">Sign in to write a review <ArrowRight size={16} /></a>}
+        </div>
+      )}
+      <div className="product-review-list" aria-live="polite">
+        {loading && <p className="catalog-state">Loading reviews…</p>}
+        {loadError && <p className="catalog-state error" role="alert">{loadError}</p>}
+        {!loading && !loadError && reviews.length === 0 && <p className="catalog-state">Be the first to review this product.</p>}
+        {!loadError && reviews.map((item) => (
+          <article className="product-review-card" key={item.id}>
+            <div className="product-review-card-heading">
+              <span className="product-review-verified"><ShieldCheck size={14} /> Verified buyer</span>
+              <time dateTime={item.created_at}>{new Date(item.created_at).toLocaleDateString('en-PK', { year: 'numeric', month: 'short', day: 'numeric' })}</time>
+            </div>
+            <div className="product-review-stars" aria-label={`${item.rating} out of 5 stars`}>
+              {Array.from({ length: 5 }, (_, index) => (
+                <Star key={index} size={15} fill={index < item.rating ? 'currentColor' : 'none'} />
+              ))}
+            </div>
+            <p>{item.review}</p>
+          </article>
+        ))}
+      </div>
+    </section>
   )
 }
 
@@ -2786,6 +3124,7 @@ function ProductDetailPage({ product, loading, error, onAdd, onOpenBag }) {
           </div>
         </section>
       </main>
+      <ProductReviews productId={product.id} />
     </div>
   )
 }
@@ -3009,13 +3348,22 @@ export default function App() {
     await loadCatalog()
   }
 
+  const savedWishlistCount = products.filter((product) => liked.includes(product.id)).length
   const cartCount = cart.reduce((sum, item) => sum + item.qty, 0)
   const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0)
   const shipping = getDeliveryCharge(subtotal, cart.length > 0)
   const cartTotal = subtotal + shipping
   const selectFooterCategory = (categoryName) => {
-    const categoryExists = products.some((product) => product.category === categoryName)
-      || categories.some((category) => category.name === categoryName || category.items.includes(categoryName))
+    setSelectedSeason('All')
+    if (categoryName === 'New arrivals') {
+      setSelectedCategory(categoryName)
+      return
+    }
+    const categoryExists = products.some((product) =>
+      [product.main_category, product.subcategory || product.category]
+        .some((value) => normalizeProductType(value) === normalizeProductType(categoryName)))
+      || categories.some((category) => normalizeProductType(category.name) === normalizeProductType(categoryName)
+        || (category.items || []).some((item) => normalizeProductType(item) === normalizeProductType(categoryName)))
     setSelectedCategory(categoryExists ? categoryName : 'All')
   }
   const selectSeason = (season, event) => {
@@ -3054,7 +3402,9 @@ export default function App() {
       .slice(0, 4),
   }))
   const visibleProducts = seasonProducts.filter((product) =>
-    selectedCategory === 'Discounted'
+    selectedCategory === 'New arrivals'
+      ? product.new_arrival
+      : selectedCategory === 'Discounted'
       ? hasProductDiscount(product)
       : selectedCategory === 'All'
       || normalizeProductType(product.main_category) === normalizeProductType(selectedCategory)
@@ -3233,7 +3583,7 @@ export default function App() {
         </a>
         <nav className={menuOpen ? 'nav open' : 'nav'}>
           <button className="close-menu" onClick={() => setMenuOpen(false)} aria-label="Close menu"><X /></button>
-          <a className="mobile-wishlist-link" href="#wishlist" onClick={() => setMenuOpen(false)}>Wishlist ({liked.length})</a>
+          <a className="mobile-wishlist-link" href="#wishlist" onClick={() => setMenuOpen(false)}>Wishlist ({savedWishlistCount})</a>
           <a
             className={selectedSeason === 'Winter' ? 'season-nav-active' : ''}
             aria-current={selectedSeason === 'Winter' ? 'page' : undefined}
@@ -3291,9 +3641,9 @@ export default function App() {
         <div className="header-actions">
           <button className="icon-button" aria-label="Search products" onClick={() => { window.location.hash = 'shop' }}><Search size={20} /></button>
           <a className="account-link" href="#account" aria-label="My account and orders"><UserRound size={17} /><span>My account</span></a>
-          <button className="icon-button account-button" type="button" aria-label={`Wishlist with ${liked.length} products`} onClick={() => { window.location.hash = 'wishlist' }}>
+          <button className="icon-button account-button" type="button" aria-label={`Wishlist with ${savedWishlistCount} products`} onClick={() => { window.location.hash = 'wishlist' }}>
             <Heart size={20} />
-            {liked.length > 0 && <span className="wishlist-count">{liked.length}</span>}
+            {savedWishlistCount > 0 && <span className="wishlist-count">{savedWishlistCount}</span>}
           </button>
           <button className="cart-button" onClick={() => setCartOpen(true)} aria-label={`Cart with ${cartCount} items`}>
             <ShoppingBag size={20} />
@@ -3423,7 +3773,26 @@ export default function App() {
           </section>
         )}
 
-        <AllProductsRunningBar products={seasonProducts} renderProductCard={renderProductCard} />
+        <div id="shop" className="shop-catalog-anchor">
+          {visibleProducts.length ? (
+            <AllProductsRunningBar
+              products={visibleProducts}
+              renderProductCard={renderProductCard}
+              title={selectedCategory === 'New arrivals'
+                ? 'NEW ARRIVALS'
+                : selectedCategory === 'All' && selectedSeason !== 'All'
+                  ? `${selectedSeason.toUpperCase()} COLLECTION`
+                  : selectedCategory === 'All' ? 'ALL PRODUCTS' : selectedCategory.toUpperCase()}
+              eyebrow={selectedCategory === 'All' ? 'BROWSE THE FULL RANGE' : 'BROWSE THE COLLECTION'}
+            />
+          ) : catalogLoading ? (
+            <p className="catalog-state">Loading available products…</p>
+          ) : catalogError ? (
+            <p className="catalog-state error" role="alert">{catalogError}</p>
+          ) : (
+            <p className="catalog-state">No products are available in this collection yet.</p>
+          )}
+        </div>
 
         {visibleDiscountedProducts.length > 0 && (
           <section className="discounted-section" id="discounted-section">
@@ -3496,7 +3865,7 @@ export default function App() {
         </div>
 
         {(selectedSeason !== 'All' || selectedCategory === 'Discounted') && (
-          <section className="shop-section" id="shop">
+          <section className="shop-section">
             <div className="section-heading">
               <div>
                 <p className="eyebrow">{selectedCategory === 'Discounted'
@@ -3624,13 +3993,14 @@ export default function App() {
           <div className="footer-links">
             <div>
               <h3>Shop</h3>
-              <a href="#shop">New arrivals</a>
+              <a href="#shop" onClick={() => selectFooterCategory('New arrivals')}>New arrivals</a>
               <a href="#shop" onClick={() => selectFooterCategory('Hoodies & Sweatshirts')}>Hoodies</a>
               <a href="#shop" onClick={() => selectFooterCategory('Jackets')}>Jackets</a>
               <a href="#shop" onClick={() => selectFooterCategory('Pants & Trousers')}>Trousers</a>
             </div>
             <div>
               <h3>Help</h3>
+              <a href="#wishlist">Wishlist</a>
               <a href="#contact">Contact us</a>
               <a href="#shipping">Shipping</a>
               <a href="#feedback">Share feedback</a>

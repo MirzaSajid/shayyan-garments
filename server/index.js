@@ -341,6 +341,67 @@ app.get('/api/products', requireConfiguration, async (_req, res) => {
   })))
 })
 
+app.get('/api/products/:productId/reviews', requireConfiguration, async (req, res) => {
+  const { productId } = req.params
+  if (!isUuid(productId)) return res.status(400).json({ error: 'Choose a valid product.' })
+
+  const { data: product, error: productError } = await database.from('products')
+    .select('id')
+    .eq('id', productId)
+    .eq('active', true)
+    .maybeSingle()
+  if (productError) return sendDatabaseError(res, productError)
+  if (!product) return res.status(404).json({ error: 'This product is no longer available.' })
+
+  const { data, error } = await database.from('product_reviews')
+    .select('id,rating,review,created_at')
+    .eq('product_id', productId)
+    .order('created_at', { ascending: false })
+  if (error) return sendDatabaseError(res, error)
+  res.json({ reviews: data })
+})
+
+app.post('/api/products/:productId/reviews', requireConfiguration, requireCustomer, async (req, res) => {
+  const { productId } = req.params
+  const rating = req.body?.rating
+  const review = typeof req.body?.review === 'string' ? req.body.review.trim() : ''
+  if (!isUuid(productId)) return res.status(400).json({ error: 'Choose a valid product.' })
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5
+    || review.length < 5 || review.length > 2000) {
+    return res.status(400).json({ error: 'Choose a rating from 1 to 5 and write a review between 5 and 2,000 characters.' })
+  }
+
+  const { data: product, error: productError } = await database.from('products')
+    .select('id')
+    .eq('id', productId)
+    .eq('active', true)
+    .maybeSingle()
+  if (productError) return sendDatabaseError(res, productError)
+  if (!product) return res.status(404).json({ error: 'This product is no longer available.' })
+
+  const { data: deliveredPurchase, error: purchaseError } = await database.from('order_items')
+    .select('id,orders!inner(customer_id,status)')
+    .eq('product_id', productId)
+    .eq('orders.customer_id', req.customer.id)
+    .eq('orders.status', 'Delivered')
+    .limit(1)
+    .maybeSingle()
+  if (purchaseError) return sendDatabaseError(res, purchaseError)
+  if (!deliveredPurchase) {
+    return res.status(403).json({ error: 'Only customers with a delivered order for this product can leave a review.' })
+  }
+
+  const { data, error } = await database.from('product_reviews')
+    .insert({ product_id: productId, customer_id: req.customer.id, rating, review })
+    .select('id,rating,review,created_at')
+    .single()
+  if (error?.code === '23505') {
+    return res.status(409).json({ error: 'You have already reviewed this product.' })
+  }
+  if (error) return sendDatabaseError(res, error)
+  res.status(201).json({ review: data })
+})
+
 app.get('/api/categories', requireConfiguration, async (_req, res) => {
   const { data, error } = await database.from('store_categories').select('id,name,items,image_url,season,discount_percent,featured').order('sort_order')
   if (error) return sendDatabaseError(res, error)
