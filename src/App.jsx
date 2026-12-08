@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Search, UserRound, Heart, ShoppingBag, Menu, X, ArrowRight,
   Minus, Plus, ChevronDown, Gem, ShieldCheck, Shirt, Zap,
-  Truck, Headset, MapPin, Phone, Mail, MessageCircle, Send, Star
+  Truck, Headset, MapPin, Phone, Mail, MessageCircle, Send, Star, ZoomIn, ZoomOut
 } from 'lucide-react'
 import { createClient } from '@supabase/supabase-js'
 import './App.css'
@@ -258,8 +258,19 @@ function ProductOptionsDialog({ product, stockAvailable, onClose, onConfirm }) {
   const [color, setColor] = useState(colors[0] || '')
   const [quantity, setQuantity] = useState(1)
   const [selectedImage, setSelectedImage] = useState(0)
+  const [zoomOpen, setZoomOpen] = useState(false)
+  const [zoomLevel, setZoomLevel] = useState(1)
   const colorImages = getColorImages(product, color)
   const selectedColorUnavailable = stockAvailable < 1 || colorImages[selectedImage]?.unavailable
+
+  useEffect(() => {
+    if (!zoomOpen) return undefined
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setZoomOpen(false)
+    }
+    window.addEventListener('keydown', closeOnEscape)
+    return () => window.removeEventListener('keydown', closeOnEscape)
+  }, [zoomOpen])
 
   return (
     <>
@@ -268,11 +279,19 @@ function ProductOptionsDialog({ product, stockAvailable, onClose, onConfirm }) {
         <button className="product-options-close" onClick={onClose} aria-label="Close"><X size={20} /></button>
         <div className="product-options-gallery">
           <div className="product-options-image">
-            <img
-              src={colorImages[selectedImage]?.url || product.image}
-              alt={`${product.name}${color ? ` in ${color}` : ''}`}
-              onError={(event) => handleProductImageError(event, product)}
-            />
+            <button
+              type="button"
+              className="product-options-image-open"
+              aria-label={`Zoom ${product.name} image`}
+              onClick={() => { setZoomLevel(1); setZoomOpen(true) }}
+            >
+              <img
+                src={colorImages[selectedImage]?.url || product.image}
+                alt={`${product.name}${color ? ` in ${color}` : ''}`}
+                onError={(event) => handleProductImageError(event, product)}
+              />
+              <span className="product-image-zoom-hint"><ZoomIn size={17} /> Tap to zoom</span>
+            </button>
           </div>
           {colorImages.length > 1 && (
             <div className="product-options-thumbnails" aria-label="Product image gallery">
@@ -340,6 +359,26 @@ function ProductOptionsDialog({ product, stockAvailable, onClose, onConfirm }) {
           </button>
         </div>
       </section>
+      {zoomOpen && (
+        <section className="product-image-zoom" role="dialog" aria-modal="true" aria-label={`${product.name} image viewer`}>
+          <button className="product-image-zoom-backdrop" type="button" onClick={() => setZoomOpen(false)} aria-label="Close image viewer" />
+          <button className="product-image-zoom-close" type="button" onClick={() => setZoomOpen(false)} aria-label="Close image viewer"><X size={22} /></button>
+          <div className="product-image-zoom-stage">
+            <div className="product-image-zoom-frame" style={{ width: `${zoomLevel * 100}%`, height: `${zoomLevel * 100}%` }}>
+              <img
+                src={colorImages[selectedImage]?.url || product.image}
+                alt={`${product.name}${color ? ` in ${color}` : ''}`}
+                onError={(event) => handleProductImageError(event, product)}
+              />
+            </div>
+          </div>
+          <div className="product-image-zoom-controls" aria-label="Image zoom controls">
+            <button type="button" onClick={() => setZoomLevel((level) => Math.max(1, Number((level - 0.5).toFixed(1))))} disabled={zoomLevel <= 1} aria-label="Zoom out"><ZoomOut size={18} /></button>
+            <button type="button" className="product-image-zoom-reset" onClick={() => setZoomLevel(1)} aria-label="Reset zoom">{Math.round(zoomLevel * 100)}%</button>
+            <button type="button" onClick={() => setZoomLevel((level) => Math.min(3, Number((level + 0.5).toFixed(1))))} disabled={zoomLevel >= 3} aria-label="Zoom in"><ZoomIn size={18} /></button>
+          </div>
+        </section>
+      )}
     </>
   )
 }
