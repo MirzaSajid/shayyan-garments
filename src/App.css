@@ -25,7 +25,7 @@
 .nav-category-items a:hover,.nav-category-items a:focus-visible { background:#f4f1eb; color:#87673c; outline:0; }
 .header-actions { display:flex; justify-content:flex-end; align-items:center; gap:10px; }
 .icon-button,.cart-button { border:0; background:none; width:38px; height:38px; display:grid; place-items:center; color:#111; }
-.header-actions .account-button { display:none; }
+.header-actions .account-button { display:grid; }
 .account-link { display:grid; place-items:center; width:38px; height:38px; color:#111; }
 .account-link span { display:none; }
 .cart-button { display:flex; gap:2px; position:relative; }
@@ -179,12 +179,17 @@
 .discounted-season-heading span { color:#777; font-size:10px; }
 .product-image { height:390px; position:relative; overflow:hidden; background:#ddd; }
 .product-image img { width:100%; height:100%; object-fit:cover; filter:saturate(.72); transition:.5s; }
+.product-card-image-open { position:absolute; inset:0; width:100%; height:100%; overflow:hidden; border:0; padding:0; background:transparent; cursor:pointer; }
+.product-card-image-open:focus-visible { outline:2px solid #fff; outline-offset:-4px; }
 .product-card:hover .product-image img { transform:scale(1.025); }
 .sale-badge { position:absolute; left:12px; top:12px; background:#fff; font-size:9px; text-transform:uppercase; letter-spacing:.12em; padding:7px 9px; }
 .heart { position:absolute; right:12px; top:12px; width:38px; height:38px; border:0; border-radius:50%; background:rgba(255,255,255,.92); display:grid; place-items:center; }
 .heart.active { color:#9b2929; }
-.quick-add { position:absolute; left:12px; right:12px; bottom:12px; height:44px; border:0; background:rgba(17,17,17,.94); color:#fff; text-transform:uppercase; letter-spacing:.1em; font-size:10px; transform:translateY(60px); transition:.35s; }
+.quick-add { position:absolute; left:12px; right:12px; bottom:12px; height:44px; border:0; background:rgba(17,17,17,.94); color:#fff; text-transform:uppercase; letter-spacing:.1em; font-size:10px; transform:translateY(0); transition:.25s; cursor:pointer; }
 .product-card:hover .quick-add { transform:translateY(0); }
+.quick-add:focus-visible { transform:translateY(0); }
+.quick-add:disabled { background:#e9e3d9; color:#655f56; cursor:not-allowed; }
+.product-image>.sale-badge,.product-image>.product-status-badges,.product-image>.heart,.product-image>.quick-add { z-index:1; }
 .product-options-backdrop { position:fixed; z-index:80; inset:0; border:0; background:rgba(18,18,18,.58); backdrop-filter:blur(3px); }
 .product-options-modal { position:fixed; z-index:81; left:50%; top:50%; transform:translate(-50%,-50%); width:min(780px,calc(100vw - 32px)); max-height:calc(100vh - 32px); overflow:auto; display:grid; grid-template-columns:.82fr 1.18fr; background:#f8f7f3; box-shadow:0 24px 80px rgba(0,0,0,.26); }
 .product-options-close { position:absolute; z-index:2; right:14px; top:14px; width:38px; height:38px; display:grid; place-items:center; border:1px solid rgba(0,0,0,.12); border-radius:50%; background:rgba(255,255,255,.92); }
@@ -213,6 +218,17 @@
 .product-info { padding:16px 2px 0; }
 .product-info p { color:#777; font-size:10px; text-transform:uppercase; letter-spacing:.14em; margin:0 0 7px; }
 .product-info h3 { font-size:14px; margin:0 0 8px; font-weight:500; }
+.product-details-link { display:inline-flex; align-items:center; gap:5px; margin-top:10px; color:#6f5a3f; font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:.07em; }
+.product-details-link svg { transition:transform .2s; }
+.product-details-link:hover svg { transform:translateX(3px); }
+.wishlist-empty { min-height:300px; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:32px; border:1px solid #e6e4de; background:#fff; text-align:center; }
+.wishlist-empty>svg { color:#8a7049; }
+.wishlist-empty h2 { margin:16px 0 6px; font-family:'Manrope',sans-serif; font-size:24px; }
+.wishlist-empty p { margin:0 0 20px; color:#777; font-size:12px; }
+.wishlist-empty .primary-button { justify-content:center; }
+.account-button { position:relative; cursor:pointer; }
+.wishlist-count { position:absolute; top:0; right:0; min-width:16px; height:16px; border-radius:50%; display:grid; place-items:center; background:#171717; color:#fff; font-size:9px; }
+.mobile-wishlist-link { display:none; }
 .price { display:flex; gap:8px; font-size:13px; }
 .price del { color:#999; }
 .price-discounted span { color:#8a352d; font-weight:700; }
@@ -660,7 +676,7 @@ footer { background:#eee9df; color:#27241f; }
 .order-confirmation .primary-button { margin-top:16px; }
 @media(max-width:900px){
 .header { grid-template-columns:44px 1fr 84px; height:66px; padding:0 18px; } .header .logo { justify-self:center; }
-.mobile-menu { display:grid; } .account-button { display:none; } .header-actions { width:84px; gap:4px; } .header-actions .icon-button { display:none; } .account-link { width:38px; } .account-link span { display:none; }
+.mobile-menu { display:grid; } .account-button { display:none; } .header-actions { width:84px; gap:4px; } .header-actions .icon-button { display:none; } .account-link { width:38px; } .account-link span { display:none; } .mobile-wishlist-link { display:block; }
 .nav { position:fixed; inset:0 12% 0 0; overflow-y:auto; background:#f7f7f4; z-index:50; flex-direction:column; justify-content:flex-start; align-items:flex-start; gap:12px; padding:90px 30px; transform:translateX(-100%); transition:.35s; }
 .nav.open { transform:translateX(0); box-shadow:20px 0 50px rgba(0,0,0,.15); } .nav a { font-family:'Manrope',sans-serif; font-size:22px; }
 .nav-category { width:100%; padding:0; margin:0; }
@@ -817,6 +833,7 @@ footer { background:#eee9df; color:#27241f; }
 .product-detail-copy fieldset { border:0; padding:0; margin:0 0 22px; }
 .product-detail-copy legend { width:100%; margin-bottom:10px; font-size:11px; font-weight:700; }
 .product-detail-copy legend span { float:right; color:#777; font-weight:500; }
+.product-detail-out-of-stock { margin:-10px 0 18px; color:#8a352d; font-size:11px; font-weight:650; }
 .product-detail-attributes { display:flex; flex-wrap:wrap; gap:8px; margin:22px 0; }
 .product-detail-attributes span { min-width:95px; display:grid; gap:5px; padding:10px; background:#efeee9; font-size:10px; }
 .product-detail-attributes small { color:#888; font-size:8px; text-transform:uppercase; letter-spacing:.08em; }

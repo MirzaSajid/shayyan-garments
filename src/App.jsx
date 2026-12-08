@@ -30,6 +30,7 @@ const contactPhoneLink = '+923076671174'
 const contactEmail = 'kamranmughal178@gmail.com'
 const instagramUrl = 'https://www.instagram.com/shayyan_shop?gwpx=MXQyNWF2d3U4eTBpMA=='
 const facebookUrl = 'https://www.facebook.com/share/1CdXKvXtkg/'
+const outOfStockImage = '/out-of-stock.svg'
 const pantsWaistSizes = ['28', '30', '32', '34', '36', '38', '40']
 const otherProductSizes = ['S', 'M', 'L', 'XL', 'XXL', 'XXXL']
 const freeDeliveryThreshold = 5000
@@ -107,12 +108,36 @@ function getCartUnitPrice(item, extraDiscountPercent = 0) {
 
 function getColorImages(product, color) {
   const images = (product.images || []).filter((image) => image?.url)
+  if (Number(product.stock) < 1) return [{ url: outOfStockImage, color: null, unavailable: true }]
   if (!images.length && product.image_url) return [{ url: product.image_url, color: null }]
   const exactColorImages = images.filter((image) => image.color?.toLowerCase() === color?.toLowerCase())
   if (exactColorImages.length) return exactColorImages
   const genericImages = images.filter((image) => !image.color)
   if (genericImages.length) return genericImages
+  if (color && images.some((image) => image.color)) {
+    return [{ url: outOfStockImage, color: null, unavailable: true }]
+  }
+  const primaryImage = product.image || product.image_url || images[0]?.url
+  if (primaryImage) return [{ url: primaryImage, color: null }]
   return [{ url: categoryImageFallbacks[product.main_category] || categoryImageFallbacks.Shirts, color: null }]
+}
+
+function handleProductImageError(event, product) {
+  if (event.currentTarget.src === new URL(outOfStockImage, window.location.href).href) return
+  const fallback = categoryImageFallbacks[product.main_category] || categoryImageFallbacks.Shirts
+  const primaryUrl = new URL(product.image || product.image_url || fallback, window.location.href).href
+  if (event.currentTarget.src !== primaryUrl) event.currentTarget.src = primaryUrl
+  else if (event.currentTarget.src !== new URL(fallback, window.location.href).href) event.currentTarget.src = fallback
+}
+
+function readSavedWishlist() {
+  try {
+    const savedWishlist = JSON.parse(window.localStorage.getItem('shayyan-wishlist') || '[]')
+    return Array.isArray(savedWishlist) ? savedWishlist.filter((id) => typeof id === 'string') : []
+  } catch (error) {
+    console.error('Could not read the saved wishlist:', error)
+    return []
+  }
 }
 
 function colorSwatch(color) {
@@ -234,6 +259,7 @@ function ProductOptionsDialog({ product, stockAvailable, onClose, onConfirm }) {
   const [quantity, setQuantity] = useState(1)
   const [selectedImage, setSelectedImage] = useState(0)
   const colorImages = getColorImages(product, color)
+  const selectedColorUnavailable = stockAvailable < 1 || colorImages[selectedImage]?.unavailable
 
   return (
     <>
@@ -242,7 +268,11 @@ function ProductOptionsDialog({ product, stockAvailable, onClose, onConfirm }) {
         <button className="product-options-close" onClick={onClose} aria-label="Close"><X size={20} /></button>
         <div className="product-options-gallery">
           <div className="product-options-image">
-            <img src={colorImages[selectedImage]?.url || product.image} alt={`${product.name}${color ? ` in ${color}` : ''}`} />
+            <img
+              src={colorImages[selectedImage]?.url || product.image}
+              alt={`${product.name}${color ? ` in ${color}` : ''}`}
+              onError={(event) => handleProductImageError(event, product)}
+            />
           </div>
           {colorImages.length > 1 && (
             <div className="product-options-thumbnails" aria-label="Product image gallery">
@@ -305,8 +335,8 @@ function ProductOptionsDialog({ product, stockAvailable, onClose, onConfirm }) {
             </div>
             <small>{stockAvailable} in stock</small>
           </div>
-          <button className="product-options-submit" type="button" disabled={!size || !color || stockAvailable < 1} onClick={() => onConfirm({ size, color, quantity })}>
-            Add to bag <ArrowRight size={17} />
+          <button className="product-options-submit" type="button" disabled={!size || !color || selectedColorUnavailable} onClick={() => onConfirm({ size, color, quantity })}>
+            {selectedColorUnavailable ? 'Out of stock' : 'Add to bag'} <ArrowRight size={17} />
           </button>
         </div>
       </section>
@@ -1090,6 +1120,7 @@ function CustomerOrdersPage() {
       <header className="checkout-header">
         <a className="logo" href="#home"><span>SHAYYAN</span><small>GARMENTS</small></a>
         <div className="customer-orders-actions">
+          <a href="#wishlist">Wishlist</a>
           <a href="#home">Continue shopping</a>
           <button type="button" onClick={signOut}>Sign out</button>
         </div>
@@ -1113,6 +1144,45 @@ function CustomerOrdersPage() {
         {orders.map((order) => <CustomerOrderCard key={order.id} order={order} />)}
       </section>
     </main>
+  )
+}
+
+function WishlistPage({ products, loading, error, liked, renderProductCard, configuringProduct, onCloseProduct, onConfirmProduct }) {
+  const savedProducts = products.filter((product) => liked.includes(product.id))
+
+  return (
+    <div className="shop-page wishlist-page">
+      <header className="shop-page-header">
+        <a className="logo" href="#home"><span>SHAYYAN</span><small>GARMENTS</small></a>
+        <nav><a href="#account">My orders</a><a href="#shop">Continue shopping</a></nav>
+      </header>
+      <main className="shop-page-main">
+        <div className="shop-page-heading">
+          <div><p className="eyebrow">YOUR ACCOUNT · SAVED FOR LATER</p><h1>My wishlist</h1></div>
+          <span>{savedProducts.length} {savedProducts.length === 1 ? 'product' : 'products'}</span>
+        </div>
+        {loading && <p className="catalog-state">Loading available products…</p>}
+        {error && <p className="catalog-state error" role="alert">{error}</p>}
+        {!loading && !error && !savedProducts.length && (
+          <div className="wishlist-empty">
+            <Heart size={28} />
+            <h2>Your wishlist is waiting</h2>
+            <p>Tap the heart on any product to save it here.</p>
+            <a className="primary-button" href="#shop">Explore the collection <ArrowRight size={17} /></a>
+          </div>
+        )}
+        {!!savedProducts.length && <div className="product-grid shop-page-products">{savedProducts.map(renderProductCard)}</div>}
+      </main>
+      {configuringProduct && (
+        <ProductOptionsDialog
+          key={configuringProduct.id}
+          product={configuringProduct}
+          stockAvailable={configuringProduct.stock}
+          onClose={onCloseProduct}
+          onConfirm={onConfirmProduct}
+        />
+      )}
+    </div>
   )
 }
 
@@ -2577,8 +2647,10 @@ function ShopPage({
         {selectedCategory === 'Discounted' && <p className="shop-discount-note">Showing discounted products at their best available single price.</p>}
         <div className="product-grid shop-page-products">
           {filteredProducts.map((product) => {
-            const image = color ? getColorImages(product, color)[0]?.url : null
-            return renderProductCard(image ? { ...product, image } : product)
+            const colorImage = color ? getColorImages(product, color)[0] : null
+            return colorImage
+              ? renderProductCard({ ...product, image: colorImage.url, colorUnavailable: colorImage.unavailable })
+              : renderProductCard(product)
           })}
         </div>
         {loading && <p className="catalog-state">Loading available products…</p>}
@@ -2604,6 +2676,7 @@ function ProductDetailPage({ product, loading, error, onAdd, onOpenBag }) {
   const [quantity, setQuantity] = useState(1)
   const [selectedImage, setSelectedImage] = useState(0)
   const images = product ? getColorImages(product, color) : []
+  const selectedColorUnavailable = product && (Number(product.stock) < 1 || images[selectedImage]?.unavailable)
 
   if (!product) {
     return <main className="product-detail-page"><a href="#shop">Back to shop</a><p>{loading ? 'Loading product details…' : error || 'Product not found or no longer available.'}</p></main>
@@ -2618,7 +2691,11 @@ function ProductDetailPage({ product, loading, error, onAdd, onOpenBag }) {
       <main className="product-detail-page">
         <div className="product-detail-gallery">
           <div className="product-detail-main-image">
-            <img src={images[selectedImage]?.url || product.image} alt={`${product.name}${color ? ` in ${color}` : ''}`} />
+            <img
+              src={images[selectedImage]?.url || product.image}
+              alt={`${product.name}${color ? ` in ${color}` : ''}`}
+              onError={(event) => handleProductImageError(event, product)}
+            />
           </div>
           {images.length > 1 && <div className="product-detail-thumbnails">
             {images.map((image, index) => (
@@ -2643,6 +2720,7 @@ function ProductDetailPage({ product, loading, error, onAdd, onOpenBag }) {
               <button type="button" className={size === option ? 'option-chip active' : 'option-chip'} aria-pressed={size === option} key={option} onClick={() => setSize(option)}>{option}</button>
             ))}</div>
           </fieldset>
+          {selectedColorUnavailable && <p className="product-detail-out-of-stock">This color is out of stock.</p>}
           <fieldset>
             <legend>Color <span>{color}</span></legend>
             <div className="option-chips color-options">{(product.colors || []).map((option) => (
@@ -2663,8 +2741,8 @@ function ProductDetailPage({ product, loading, error, onAdd, onOpenBag }) {
               <span>{quantity}</span>
               <button type="button" onClick={() => setQuantity((value) => Math.min(product.stock, value + 1))} disabled={quantity >= product.stock} aria-label="Increase quantity"><Plus size={13} /></button>
             </div>
-            <button type="button" className="product-options-submit" disabled={!size || !color || product.stock < 1} onClick={() => onAdd({ size, color, quantity })}>
-              Add to bag <ArrowRight size={17} />
+            <button type="button" className="product-options-submit" disabled={!size || !color || selectedColorUnavailable} onClick={() => onAdd({ size, color, quantity })}>
+              {selectedColorUnavailable ? 'Out of stock' : 'Add to bag'} <ArrowRight size={17} />
             </button>
           </div>
         </section>
@@ -2679,7 +2757,7 @@ export default function App() {
   const [configuringProduct, setConfiguringProduct] = useState(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [activeCategoryMenu, setActiveCategoryMenu] = useState(null)
-  const [liked, setLiked] = useState([])
+  const [liked, setLiked] = useState(readSavedWishlist)
   const [products, setProducts] = useState([])
   const [categories, setCategories] = useState([])
   const [selectedCategory, setSelectedCategory] = useState('All')
@@ -2694,6 +2772,14 @@ export default function App() {
   const [feedbackError, setFeedbackError] = useState('')
   const [route, setRoute] = useState(getAppRouteFromHash)
   const [adminPasswordRecovery, setAdminPasswordRecovery] = useState(isPasswordRecoveryRedirect)
+
+  useEffect(() => {
+    try {
+      window.localStorage.setItem('shayyan-wishlist', JSON.stringify(liked))
+    } catch (error) {
+      console.error('Could not save the wishlist:', error)
+    }
+  }, [liked])
 
   const submitFeedback = async (event) => {
     event.preventDefault()
@@ -2730,7 +2816,9 @@ export default function App() {
         sale_price: product.sale_price == null ? null : Number(product.sale_price),
         discount_percent: Number(product.discount_percent) || 0,
         discounted_price: Number(product.discounted_price ?? product.price),
-        image: product.images?.[0]?.url
+        image: Number(product.stock) < 1
+          ? outOfStockImage
+          : product.images?.[0]?.url
           || product.image_url
           || categories.find((category) => category.name === product.main_category)?.image_url
           || categoryImageFallbacks[product.main_category]
@@ -2957,7 +3045,18 @@ export default function App() {
   const renderProductCard = (product) => (
     <article className="product-card" key={product.id}>
       <div className="product-image">
-        <img src={product.image} alt={product.name} />
+        <button
+          className="product-card-image-open"
+          type="button"
+          aria-label={`View details for ${product.name}`}
+          onClick={() => { window.location.hash = `product/${encodeURIComponent(product.id)}` }}
+        >
+          <img
+            src={product.image}
+            alt={product.name}
+            onError={(event) => handleProductImageError(event, product)}
+          />
+        </button>
         {hasProductDiscount(product) && <span className="sale-badge">{product.discount_percent}% OFF</span>}
         {(product.featured || product.new_arrival || product.best_seller) && (
           <div className="product-status-badges">
@@ -2968,14 +3067,23 @@ export default function App() {
         )}
         <button
           className={liked.includes(product.id) ? 'heart active' : 'heart'}
+          type="button"
           onClick={() => setLiked((current) => current.includes(product.id)
             ? current.filter((id) => id !== product.id)
             : [...current, product.id])}
-          aria-label="Add to wishlist"
+          aria-label={liked.includes(product.id) ? 'Remove from wishlist' : 'Add to wishlist'}
+          aria-pressed={liked.includes(product.id)}
         >
           <Heart size={19} fill={liked.includes(product.id) ? 'currentColor' : 'none'} />
         </button>
-        <button className="quick-add" onClick={() => setConfiguringProduct(product)}>View details & options</button>
+        <button
+          className="quick-add"
+          type="button"
+          disabled={Number(product.stock) < 1 || product.colorUnavailable}
+          onClick={() => setConfiguringProduct(product)}
+        >
+          {Number(product.stock) < 1 || product.colorUnavailable ? 'Out of stock' : 'Add to cart'}
+        </button>
       </div>
       <div className="product-info">
         <p>{product.main_category || product.category}{product.subcategory ? ` · ${product.subcategory}` : ''}</p>
@@ -2984,9 +3092,32 @@ export default function App() {
           {hasProductDiscount(product) && <del>{formatPrice(product.price)}</del>}
           <span>{formatPrice(getProductPrice(product))}</span>
         </div>
+        <a className="product-details-link" href={`#product/${encodeURIComponent(product.id)}`}>View details <ArrowRight size={13} /></a>
       </div>
     </article>
   )
+
+  if (route === 'wishlist') {
+    return (
+      <>
+        <WishlistPage
+          products={products}
+          loading={catalogLoading}
+          error={catalogError}
+          liked={liked}
+          renderProductCard={renderProductCard}
+          configuringProduct={configuringProduct}
+          onCloseProduct={() => setConfiguringProduct(null)}
+          onConfirmProduct={(selection) => {
+            if (!configuringProduct) return
+            addToCart(configuringProduct, selection)
+            window.location.hash = 'home'
+          }}
+        />
+        <CustomerSupportAgent />
+      </>
+    )
+  }
 
   if (route === 'shop') {
     return (
@@ -3063,6 +3194,7 @@ export default function App() {
         </a>
         <nav className={menuOpen ? 'nav open' : 'nav'}>
           <button className="close-menu" onClick={() => setMenuOpen(false)} aria-label="Close menu"><X /></button>
+          <a className="mobile-wishlist-link" href="#wishlist" onClick={() => setMenuOpen(false)}>Wishlist ({liked.length})</a>
           <a
             className={selectedSeason === 'Winter' ? 'season-nav-active' : ''}
             aria-current={selectedSeason === 'Winter' ? 'page' : undefined}
@@ -3120,7 +3252,10 @@ export default function App() {
         <div className="header-actions">
           <button className="icon-button" aria-label="Search products" onClick={() => { window.location.hash = 'shop' }}><Search size={20} /></button>
           <a className="account-link" href="#account" aria-label="My account and orders"><UserRound size={17} /><span>My account</span></a>
-          <button className="icon-button account-button" aria-label="Wishlist"><Heart size={20} /></button>
+          <button className="icon-button account-button" type="button" aria-label={`Wishlist with ${liked.length} products`} onClick={() => { window.location.hash = 'wishlist' }}>
+            <Heart size={20} />
+            {liked.length > 0 && <span className="wishlist-count">{liked.length}</span>}
+          </button>
           <button className="cart-button" onClick={() => setCartOpen(true)} aria-label={`Cart with ${cartCount} items`}>
             <ShoppingBag size={20} />
             <span>{cartCount}</span>
