@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   Search, UserRound, Heart, ShoppingBag, Menu, X, ArrowRight,
   Minus, Plus, ChevronDown, Gem, ShieldCheck, Shirt, Zap,
@@ -3074,8 +3074,22 @@ function ProductDetailPage({ product, loading, error, onAdd, onOpenBag }) {
   const [color, setColor] = useState(product?.colors?.[0] || '')
   const [quantity, setQuantity] = useState(1)
   const [selectedImage, setSelectedImage] = useState(0)
-  const images = product ? getColorImages(product, color) : []
-  const selectedColorUnavailable = product && (Number(product.stock) < 1 || images[selectedImage]?.unavailable)
+  const colorImages = product ? getColorImages(product, color) : []
+  const productImages = (product?.images || []).filter((image) => image?.url)
+  const images = product
+    ? Number(product.stock) < 1
+      ? colorImages
+      : productImages.length ? productImages : colorImages
+    : []
+  const selectedColorUnavailable = product && (Number(product.stock) < 1 || colorImages[0]?.unavailable)
+
+  useLayoutEffect(() => {
+    const root = document.documentElement
+    const previousScrollBehavior = root.style.scrollBehavior
+    root.style.scrollBehavior = 'auto'
+    window.scrollTo(0, 0)
+    root.style.scrollBehavior = previousScrollBehavior
+  }, [product?.id])
 
   if (!product) {
     return <main className="product-detail-page"><a href="#shop">Back to shop</a><p>{loading ? 'Loading product details…' : error || 'Product not found or no longer available.'}</p></main>
@@ -3092,17 +3106,24 @@ function ProductDetailPage({ product, loading, error, onAdd, onOpenBag }) {
           <div className="product-detail-main-image">
             <img
               src={images[selectedImage]?.url || product.image}
-              alt={`${product.name}${color ? ` in ${color}` : ''}`}
+              alt={`${product.name}${images[selectedImage]?.color || color ? ` in ${images[selectedImage]?.color || color}` : ''}`}
               onError={(event) => handleProductImageError(event, product)}
             />
           </div>
           {images.length > 1 && <div className="product-detail-thumbnails">
             {images.map((image, index) => (
-              <button type="button" className={index === selectedImage ? 'active' : ''} key={`${image.url}-${index}`} onClick={() => setSelectedImage(index)}>
+              <button
+                type="button"
+                className={index === selectedImage ? 'active' : ''}
+                key={`${image.url}-${index}`}
+                aria-label={`View ${product.name} image ${index + 1}${image.color ? ` in ${image.color}` : ''}`}
+                onClick={() => setSelectedImage(index)}
+              >
                 <img src={image.url} alt={`View ${product.name} image ${index + 1}`} />
               </button>
             ))}
           </div>}
+          {images.length > 1 && <p className="product-detail-gallery-hint">Swipe thumbnails to explore all images</p>}
         </div>
         <section className="product-detail-copy">
           <p className="eyebrow">{product.main_category || product.category}{product.subcategory ? ` · ${product.subcategory}` : ''}</p>
@@ -3123,7 +3144,17 @@ function ProductDetailPage({ product, loading, error, onAdd, onOpenBag }) {
           <fieldset>
             <legend>Color <span>{color}</span></legend>
             <div className="option-chips color-options">{(product.colors || []).map((option) => (
-              <button type="button" className={color === option ? 'color-chip active' : 'color-chip'} aria-pressed={color === option} key={option} onClick={() => { setColor(option); setSelectedImage(0) }}>
+              <button
+                type="button"
+                className={color === option ? 'color-chip active' : 'color-chip'}
+                aria-pressed={color === option}
+                key={option}
+                onClick={() => {
+                  setColor(option)
+                  const matchingImageIndex = images.findIndex((image) => image.color?.toLowerCase() === option.toLowerCase())
+                  if (matchingImageIndex >= 0) setSelectedImage(matchingImageIndex)
+                }}
+              >
                 <i style={{ backgroundColor: colorSwatch(option) }} />{option}
               </button>
             ))}</div>
@@ -3445,14 +3476,9 @@ export default function App() {
       ...seasonProducts.map((product) => product.category).filter(Boolean),
     ])]
   const navCategoryOptions = [...new Set([
-    ...categories.flatMap((category) => [
-      category.name,
-      ...(category.items || []).filter((item) => products.some((product) =>
-        normalizeProductType(product.main_category) === normalizeProductType(category.name)
-        && normalizeProductType(product.subcategory || product.category) === normalizeProductType(item))),
-    ]),
-    ...products.flatMap((product) => [product.main_category, product.subcategory || product.category]).filter(Boolean),
-  ])]
+    ...categories.map((category) => category.name),
+    ...products.map((product) => product.main_category),
+  ].filter(Boolean))]
   const renderProductCard = (product) => (
     <article className="product-card" key={product.id}>
       <div className="product-image">
