@@ -3073,15 +3073,18 @@ function ProductDetailPage({ product, loading, error, onAdd, onOpenBag }) {
   const [size, setSize] = useState(product?.sizes?.[0] || '')
   const [color, setColor] = useState(product?.colors?.[0] || '')
   const [quantity, setQuantity] = useState(1)
-  const [selectedImage, setSelectedImage] = useState(0)
+  const [selectedImage, setSelectedImage] = useState(() => {
+    const index = (product?.images || []).filter((image) => image?.url)
+      .findIndex((image) => image.color?.toLowerCase() === product?.colors?.[0]?.toLowerCase())
+    return Math.max(0, index)
+  })
+  const touchStart = useRef(null)
   const colorImages = product ? getColorImages(product, color) : []
   const productImages = (product?.images || []).filter((image) => image?.url)
-  const images = product
-    ? Number(product.stock) < 1
-      ? colorImages
-      : productImages.length ? productImages : colorImages
-    : []
   const selectedColorUnavailable = product && (Number(product.stock) < 1 || colorImages[0]?.unavailable)
+  const images = !product ? [] : Number(product.stock) < 1 || !productImages.length
+    ? colorImages
+    : selectedColorUnavailable ? [...productImages, colorImages[0]] : productImages
 
   useLayoutEffect(() => {
     const root = document.documentElement
@@ -3090,6 +3093,14 @@ function ProductDetailPage({ product, loading, error, onAdd, onOpenBag }) {
     window.scrollTo(0, 0)
     root.style.scrollBehavior = previousScrollBehavior
   }, [product?.id])
+
+  const selectImage = (index) => {
+    const nextIndex = (index + images.length) % images.length
+    const imageColor = images[nextIndex]?.color
+    const matchingColor = product?.colors?.find((option) => option.toLowerCase() === imageColor?.toLowerCase())
+    if (matchingColor) setColor(matchingColor)
+    setSelectedImage(nextIndex)
+  }
 
   if (!product) {
     return <main className="product-detail-page"><a href="#shop">Back to shop</a><p>{loading ? 'Loading product details…' : error || 'Product not found or no longer available.'}</p></main>
@@ -3103,27 +3114,40 @@ function ProductDetailPage({ product, loading, error, onAdd, onOpenBag }) {
       </header>
       <main className="product-detail-page">
         <div className="product-detail-gallery">
-          <div className="product-detail-main-image">
+          <div
+            className="product-detail-main-image"
+            onTouchStart={(event) => {
+              const touch = event.touches[0]
+              touchStart.current = touch ? { x: touch.clientX, y: touch.clientY } : null
+            }}
+            onTouchEnd={(event) => {
+              const touch = event.changedTouches[0]
+              if (!touchStart.current || !touch || images.length < 2) return
+              const dx = touch.clientX - touchStart.current.x
+              const dy = touch.clientY - touchStart.current.y
+              touchStart.current = null
+              if (Math.abs(dx) >= 50 && Math.abs(dx) > Math.abs(dy)) selectImage(selectedImage + (dx < 0 ? 1 : -1))
+            }}
+            onTouchCancel={() => { touchStart.current = null }}
+          >
             <img
               src={images[selectedImage]?.url || product.image}
-              alt={`${product.name}${images[selectedImage]?.color || color ? ` in ${images[selectedImage]?.color || color}` : ''}`}
+              alt={`${product.name}${images[selectedImage]?.color ? ` in ${images[selectedImage].color}` : ''}`}
               onError={(event) => handleProductImageError(event, product)}
             />
+            {images.length > 1 && <>
+              <button type="button" className="product-gallery-arrow previous" aria-label="Previous product image" onClick={() => selectImage(selectedImage - 1)}>‹</button>
+              <button type="button" className="product-gallery-arrow next" aria-label="Next product image" onClick={() => selectImage(selectedImage + 1)}>›</button>
+            </>}
           </div>
           {images.length > 1 && <div className="product-detail-thumbnails">
             {images.map((image, index) => (
-              <button
-                type="button"
-                className={index === selectedImage ? 'active' : ''}
-                key={`${image.url}-${index}`}
-                aria-label={`View ${product.name} image ${index + 1}${image.color ? ` in ${image.color}` : ''}`}
-                onClick={() => setSelectedImage(index)}
-              >
-                <img src={image.url} alt={`View ${product.name} image ${index + 1}`} />
+              <button type="button" className={index === selectedImage ? 'active' : ''} key={`${image.url}-${index}`} aria-label={`View ${product.name} image ${index + 1}${image.color ? ` in ${image.color}` : ''}`} aria-pressed={index === selectedImage} onClick={() => selectImage(index)}>
+                <img src={image.url} alt="" />
               </button>
             ))}
           </div>}
-          {images.length > 1 && <p className="product-detail-gallery-hint">Swipe thumbnails to explore all images</p>}
+          {images.length > 1 && <p className="product-detail-gallery-hint">Swipe or use the arrows to explore all images.</p>}
         </div>
         <section className="product-detail-copy">
           <p className="eyebrow">{product.main_category || product.category}{product.subcategory ? ` · ${product.subcategory}` : ''}</p>
@@ -3144,17 +3168,12 @@ function ProductDetailPage({ product, loading, error, onAdd, onOpenBag }) {
           <fieldset>
             <legend>Color <span>{color}</span></legend>
             <div className="option-chips color-options">{(product.colors || []).map((option) => (
-              <button
-                type="button"
-                className={color === option ? 'color-chip active' : 'color-chip'}
-                aria-pressed={color === option}
-                key={option}
-                onClick={() => {
-                  setColor(option)
-                  const matchingImageIndex = images.findIndex((image) => image.color?.toLowerCase() === option.toLowerCase())
-                  if (matchingImageIndex >= 0) setSelectedImage(matchingImageIndex)
-                }}
-              >
+              <button type="button" className={color === option ? 'color-chip active' : 'color-chip'} aria-pressed={color === option} key={option} onClick={() => {
+                const nextColorImages = getColorImages(product, option)
+                const index = productImages.findIndex((image) => image.url === nextColorImages[0]?.url)
+                setColor(option)
+                setSelectedImage(index >= 0 ? index : nextColorImages[0]?.unavailable && productImages.length && Number(product.stock) > 0 ? productImages.length : 0)
+              }}>
                 <i style={{ backgroundColor: colorSwatch(option) }} />{option}
               </button>
             ))}</div>
@@ -3621,7 +3640,7 @@ export default function App() {
         <button aria-label="Close announcement"><X size={14} /></button>
       </div>
 
-      <header className="header">
+      <header className={`header${menuOpen ? ' menu-open' : ''}`}>
         <button className="icon-button mobile-menu" onClick={() => setMenuOpen(true)} aria-label="Open menu">
           <Menu size={22} />
         </button>
