@@ -5,7 +5,11 @@ import {
   Truck, Headset, MapPin, Phone, Mail, MessageCircle, Send, Star, ZoomIn, ZoomOut
 } from 'lucide-react'
 import { createClient } from '@supabase/supabase-js'
+import { getLegacyCrmRedirect, isCrmHost, storeOrigin } from './crmRouting.js'
 import './App.css'
+
+const crmSubdomainEnabled = import.meta.env.VITE_CRM_SUBDOMAIN_ENABLED === 'true'
+const storeHomeHref = isCrmHost(window.location.hostname) ? `${storeOrigin}/#home` : '#home'
 
 const getAppHashParams = () => {
   const hash = window.location.hash.slice(1)
@@ -21,7 +25,7 @@ const getAppRouteFromHash = () => {
   if (hashParams.has('access_token')) {
     return hashParams.get('type') === 'recovery' ? 'admin-reset' : 'auth'
   }
-  return route || 'home'
+  return route || (isCrmHost(window.location.hostname) ? 'admin' : 'home')
 }
 
 const isPasswordRecoveryRedirect = typeof window !== 'undefined'
@@ -1813,7 +1817,7 @@ function AdminPasswordRecoveryPage({ onReturnToLogin }) {
   return (
     <div className="crm-login-page">
       <form className="crm-login-card" onSubmit={updatePassword}>
-        <a className="admin-logo crm-login-logo" href="#home"><span>SHAYYAN</span><small>GARMENTS</small></a>
+        <a className="admin-logo crm-login-logo" href={storeHomeHref}><span>SHAYYAN</span><small>GARMENTS</small></a>
         <p>ADMINISTRATOR ACCESS</p>
         <h1>Set a new password</h1>
         {error && <div className="crm-error" role="alert">{error}</div>}
@@ -2281,7 +2285,7 @@ function AdminDashboard({ categories, onCategoriesUpdated }) {
     return (
       <div className="crm-login-page">
         <form className="crm-login-card" onSubmit={loginMode === 'login' ? signIn : requestPasswordReset}>
-          <a className="admin-logo crm-login-logo" href="#home"><span>SHAYYAN</span><small>GARMENTS</small></a>
+          <a className="admin-logo crm-login-logo" href={storeHomeHref}><span>SHAYYAN</span><small>GARMENTS</small></a>
           <p>ADMINISTRATOR ACCESS</p><h1>{loginMode === 'login' ? 'Sign in to CRM' : 'Reset your password'}</h1>
           {loginError && <div className="crm-error">{loginError}</div>}
           {resetNotice && <div className="auth-feedback success" role="status">{resetNotice}</div>}
@@ -2301,7 +2305,7 @@ function AdminDashboard({ categories, onCategoriesUpdated }) {
           >
             {loginMode === 'login' ? 'Forgot password?' : 'Back to sign in'}
           </button>
-          <a href="#home">← Back to store</a>
+          <a href={storeHomeHref}>← Back to store</a>
         </form>
       </div>
     )
@@ -2317,13 +2321,13 @@ function AdminDashboard({ categories, onCategoriesUpdated }) {
   return (
     <div className="admin-page">
       <aside className={sidebarOpen ? 'admin-sidebar open' : 'admin-sidebar'}>
-        <a className="admin-logo" href="#home"><span>SHAYYAN</span><small>GARMENTS</small></a>
+        <a className="admin-logo" href={storeHomeHref}><span>SHAYYAN</span><small>GARMENTS</small></a>
         <nav>{sections.map((item, index) => (
           <button key={item} className={section === item ? 'active' : ''} onClick={() => { switchSection(item); setSidebarOpen(false) }}>
           <span className="nav-symbol">{['▦', '◇', '□', '▣', '○', '✉', '▤', '⌁', '⚙'][index]}</span>{item}
           </button>
         ))}</nav>
-        <button className="admin-store" onClick={() => { window.location.hash = 'home' }}>← View store</button>
+        <a className="admin-store" href={storeHomeHref}>← View store</a>
         <button className="admin-store sign-out" onClick={signOut}>Sign out</button>
       </aside>
       {sidebarOpen && <button className="admin-backdrop" onClick={() => setSidebarOpen(false)} aria-label="Close sidebar" />}
@@ -3303,11 +3307,17 @@ export default function App() {
 
   useEffect(() => {
     const onHashChange = () => {
+      const redirect = getLegacyCrmRedirect(window.location, crmSubdomainEnabled)
+      if (redirect) {
+        window.location.replace(redirect)
+        return
+      }
       const nextRoute = getAppRouteFromHash()
       setRoute(nextRoute)
       if (nextRoute === 'home') resetHomeView()
     }
     window.addEventListener('hashchange', onHashChange)
+    onHashChange()
     return () => window.removeEventListener('hashchange', onHashChange)
   }, [resetHomeView])
 
@@ -3623,6 +3633,11 @@ export default function App() {
   if (route === 'admin-reset' || adminPasswordRecovery) {
     return <AdminPasswordRecoveryPage onReturnToLogin={() => {
       window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}#admin`)
+      const redirect = getLegacyCrmRedirect(window.location, crmSubdomainEnabled)
+      if (redirect) {
+        window.location.replace(redirect)
+        return
+      }
       setAdminPasswordRecovery(false)
       setRoute('admin')
     }} />

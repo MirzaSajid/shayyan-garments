@@ -19,6 +19,12 @@ Deploy this as a Node.js web service so the Express API and storefront share one
 4. Configure the Supabase, administrator, and Gemini server variables listed above in the hosting platform. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` before building because Vite embeds these public values in the storefront bundle. Never expose `SUPABASE_SERVICE_ROLE_KEY` or `GEMINI_API_KEY` as `VITE_*` variables.
 5. Apply the Supabase SQL setup for the target project and add the production site URL to Supabase Authentication's allowed redirect URLs. Keep `.env` out of source control.
 
+### CRM subdomain
+
+The CRM can share the existing service and database at `https://crm.shayyangarments.com/`. Add that custom domain to the existing Render service, create the DNS record Render requests, and wait until the domain and certificate are verified. Add `https://crm.shayyangarments.com/**` to the Supabase Authentication allowed redirect URLs for administrator password resets.
+
+After the CRM domain is reachable, set the build-time variable `VITE_CRM_SUBDOMAIN_ENABLED=true` on Render and redeploy. The old storefront `/#admin` link then redirects to the CRM subdomain. Leave the variable unset or `false` until the domain is ready; localhost and existing password-reset links continue to work. Administrator sessions are scoped to each origin, so sign in again on the CRM domain. The existing server-side admin authorization remains necessary; a separate subdomain alone is not an access control.
+
 ## Customer email verification
 
 Customer signup sends its confirmation link back to the storefront at `/#auth`. In Supabase → Authentication → URL Configuration, set the Site URL to the production site's origin and add the production origin (and `http://localhost:5173/**` for local development) to the allowed redirect URLs. The confirmation page then displays a success message instead of treating the auth callback as an unknown route.
