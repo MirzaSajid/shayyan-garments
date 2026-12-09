@@ -762,7 +762,6 @@ function AuthPage() {
                 <button className="auth-submit" type="submit" disabled={busy}>{busy ? 'Please wait…' : mode === 'login' ? 'Sign in' : 'Create account'} <ArrowRight size={17} /></button>
               </form>
               <div className="auth-divider"><span>SECURE CUSTOMER ACCOUNT</span></div>
-              {mode === 'login' && <p className="auth-admin">Administrator? <a href="#admin">Open CRM dashboard</a></p>}
             </>
           )}
         </div>
@@ -4091,7 +4090,6 @@ export default function App() {
               <a href="#story">Our story</a>
               <a href="#journal">Journal</a>
               <a href={`mailto:${contactEmail}?subject=${encodeURIComponent('Privacy enquiry')}`}>Privacy</a>
-              <a href="#admin">Admin CRM</a>
             </div>
             <div className="footer-contact" id="contact">
               <h3>Visit &amp; contact</h3>
