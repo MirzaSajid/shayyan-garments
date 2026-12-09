@@ -346,19 +346,14 @@ footer { background:#eee9df; color:#27241f; }
 .cart-footer { padding:20px 24px 24px; border-top:1px solid var(--line); }
 .cart-footer>div { display:flex; justify-content:space-between; font-size:14px; } .cart-footer p { color:#888; font-size:11px; }
 .checkout-button { width:100%; height:52px; border:0; background:#111; color:#fff; text-transform:uppercase; letter-spacing:.1em; font-size:11px; margin-top:8px; }
-.auth-page { min-height:100vh; background:#f4f3ef; position:relative; }
-.auth-brand { position:absolute; z-index:5; left:38px; top:34px; color:#fff; display:flex; flex-direction:column; align-items:center; line-height:1; }
+.auth-page { min-height:100vh; padding-top:76px; background:#f4f3ef; position:relative; }
+.auth-brand { position:absolute; z-index:5; left:38px; top:24px; color:#111; display:flex; flex-direction:column; align-items:center; line-height:1; }
 .auth-brand span { font-family:'Manrope',sans-serif; font-size:22px; font-weight:700; letter-spacing:.12em; }
 .auth-brand small { font-size:7px; letter-spacing:.55em; margin-top:5px; }
-.auth-back { position:absolute; z-index:6; right:38px; top:34px; color:#111; font-size:12px; }
-.auth-shell { min-height:100vh; display:grid; grid-template-columns:48% 52%; }
-.auth-image { position:relative; min-height:600px; overflow:hidden; }
-.auth-image:after { content:''; position:absolute; inset:0; background:linear-gradient(180deg,rgba(0,0,0,.12),rgba(0,0,0,.48)); }
-.auth-image img { width:100%; height:100%; object-fit:cover; filter:saturate(.7); }
-.auth-image-copy { position:absolute; z-index:2; left:8%; bottom:7%; color:#fff; }
-.auth-image-copy p { font-size:10px; letter-spacing:.2em; }
-.auth-image-copy h2 { font-family:'Manrope',sans-serif; font-size:56px; line-height:.98; letter-spacing:-.05em; margin:12px 0 0; }
-.auth-image-copy h2 em { font-family:'Playfair Display',serif; }
+.auth-back { position:absolute; z-index:6; right:38px; top:30px; color:#111; font-size:12px; }
+.auth-shell { min-height:calc(100vh - 76px); display:grid; grid-template-columns:48% 52%; }
+.auth-image { min-width:0; display:flex; align-items:center; justify-content:center; background:#111; }
+.auth-image img { display:block; width:min(100%,calc(100vh - 76px)); height:auto; object-fit:contain; }
 .auth-panel { width:min(430px,75%); justify-self:center; align-self:center; padding-top:20px; }
 .auth-tabs { height:48px; display:flex; border-bottom:1px solid #d1d0ca; margin-bottom:38px; }
 .auth-tabs button { flex:1; border:0; border-bottom:2px solid transparent; background:none; color:#777; font-size:13px; }
@@ -718,7 +713,7 @@ footer { background:#eee9df; color:#27241f; }
 .shipping-info-section { grid-template-columns:minmax(0,.95fr) minmax(0,1.25fr); gap:20px; padding-inline:4%; }
 .shipping-track { grid-column:2; justify-self:end; }
 .footer-main { grid-template-columns:1fr; gap:36px; margin:0 4.5%; } .footer-links { grid-template-columns:repeat(4,minmax(0,1fr)); } .footer-bottom { margin:0 4.5%; }
-.auth-shell { grid-template-columns:42% 58%; } .auth-panel { width:75%; } .auth-image-copy h2 { font-size:44px; }
+.auth-shell { grid-template-columns:42% 58%; } .auth-panel { width:75%; }
 .admin-page { grid-template-columns:180px 1fr; } .admin-sidebar { padding-inline:12px; } .stat-grid { grid-template-columns:repeat(2,1fr); } .admin-grid { grid-template-columns:1fr; } .category-card-admin { display:none; } .admin-content { padding-inline:20px; } .admin-header { padding-inline:20px; }
 }
 @media(max-width:600px){
@@ -923,7 +918,7 @@ footer { background:#eee9df; color:#27241f; }
 .feedback-submit-row { align-items:flex-start; flex-direction:column; }
 .footer-main { min-height:0; grid-template-columns:1fr; gap:0; padding:38px 20px 28px; } .footer-links { margin-top:36px; grid-template-columns:repeat(2,minmax(0,1fr)); gap:30px 20px; } .footer-links .footer-contact { grid-column:span 2; } .footer-bottom { height:64px; padding:0 20px; }
 .customer-support-agent { top:76px; left:12px; right:auto; bottom:auto; gap:9px; } .customer-support-launcher { width:48px; height:48px; justify-content:center; padding:0; border-radius:50%; } .customer-support-launcher span { display:none; } .customer-support-panel { width:calc(100vw - 24px); max-height:calc(100dvh - 150px); } .customer-support-messages { min-height:140px; }
-.auth-shell { display:block; } .auth-back { top:24px; right:18px; color:#fff; } .auth-brand { left:18px; top:22px; } .auth-image { height:230px; min-height:230px; } .auth-image-copy { bottom:24px; } .auth-image-copy h2 { font-size:34px; } .auth-panel { width:auto; margin:35px 20px 50px; } .auth-tabs { margin-bottom:28px; }
+.auth-shell { display:block; } .auth-back { top:29px; right:18px; } .auth-brand { left:18px; top:22px; } .auth-image img { width:min(100%,500px); } .auth-panel { width:auto; justify-self:stretch; margin:35px 20px 50px; } .auth-tabs { margin-bottom:28px; }
 .admin-page { display:block; } .admin-sidebar { position:fixed; z-index:60; left:0; transform:translateX(-100%); transition:.3s; width:220px; } .admin-sidebar.open { transform:translateX(0); } .admin-backdrop { position:fixed; z-index:55; inset:0; border:0; background:rgba(0,0,0,.35); } .admin-header { height:62px; padding:0 14px; } .admin-menu { display:grid; width:38px; height:38px; border:0; background:none; place-items:center; } .admin-search { width:auto; flex:1; margin:0 8px; } .admin-profile>div:last-child { display:none; } .avatar { display:none; } .notification { display:none; } .admin-content { padding:22px 14px 30px; } .admin-title h1 { font-size:24px; } .admin-primary { height:36px; } .stat-grid { grid-template-columns:repeat(2,1fr); gap:8px; } .stat-grid article { height:108px; padding:14px; } .stat-grid h3 { font-size:16px; } .trend { right:12px; bottom:12px; } .chart-card { height:290px; padding:14px; } .chart { height:220px; } .chart svg { height:175px; } .orders-card { overflow:hidden; } .table-row { grid-template-columns:.8fr 1fr .8fr; min-width:520px; } .table-row span:nth-child(3),.table-row span:nth-child(4) { display:none; } .orders-table { overflow-x:auto; } .management-card { min-height:430px; }
 }
 @media(max-width:700px){

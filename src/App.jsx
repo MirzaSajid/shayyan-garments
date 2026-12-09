@@ -687,7 +687,8 @@ function AuthPage() {
           },
         })
         if (signUpError) throw signUpError
-        sessionStorage.setItem('account_after_auth', 'true')
+        sessionStorage.removeItem('account_after_auth')
+        sessionStorage.removeItem('checkout_after_auth')
         if (data.session) {
           setNotice('Your account is ready.')
           continueAfterAuth()
@@ -721,11 +722,7 @@ function AuthPage() {
       <a className="auth-back" href="#home">← Back to store</a>
       <div className="auth-shell">
         <div className="auth-image">
-          <img src="https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=1000&q=85" alt="Shayyan Garments fashion" />
-          <div className="auth-image-copy">
-            <p>SHAYYAN MEMBERS</p>
-            <h2>Made for your<br /><em>everyday.</em></h2>
-          </div>
+          <img src="/auth-brand.png" alt="Shayyan Garments: wear the difference, with links to our website and social media" />
         </div>
         <div className="auth-panel">
           {user ? (

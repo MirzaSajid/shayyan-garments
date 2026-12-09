@@ -23,6 +23,8 @@ Deploy this as a Node.js web service so the Express API and storefront share one
 
 Customer signup sends its confirmation link back to the storefront at `/#auth`. In Supabase → Authentication → URL Configuration, set the Site URL to the production site's origin and add the production origin (and `http://localhost:5173/**` for local development) to the allowed redirect URLs. The confirmation page then displays a success message instead of treating the auth callback as an unknown route.
 
+After signup, signing in or continuing to shop returns the customer to the homepage rather than My Orders. Existing customers signing in from My Orders or checkout still return to the page they requested.
+
 To brand the email body, paste [`supabase/templates/confirm-signup.html`](./supabase/templates/confirm-signup.html) into Supabase → Authentication → Email Templates → Confirm signup. Keep `{{ .ConfirmationURL }}` as the button link so Supabase can verify the token and return the customer to the site. Supabase's default sender address/display name is controlled by its email service; configure custom SMTP in Supabase and set the sender name/address there if you want the message to come from Shayyan Garments.
 
 ## Connect the admin CRM to Supabase
