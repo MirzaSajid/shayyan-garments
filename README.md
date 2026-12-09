@@ -19,6 +19,12 @@ Deploy this as a Node.js web service so the Express API and storefront share one
 4. Configure the Supabase, administrator, and Gemini server variables listed above in the hosting platform. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` before building because Vite embeds these public values in the storefront bundle. Never expose `SUPABASE_SERVICE_ROLE_KEY` or `GEMINI_API_KEY` as `VITE_*` variables.
 5. Apply the Supabase SQL setup for the target project and add the production site URL to Supabase Authentication's allowed redirect URLs. Keep `.env` out of source control.
 
+## Customer email verification
+
+Customer signup sends its confirmation link back to the storefront at `/#auth`. In Supabase → Authentication → URL Configuration, set the Site URL to the production site's origin and add the production origin (and `http://localhost:5173/**` for local development) to the allowed redirect URLs. The confirmation page then displays a success message instead of treating the auth callback as an unknown route.
+
+To brand the email body, paste [`supabase/templates/confirm-signup.html`](./supabase/templates/confirm-signup.html) into Supabase → Authentication → Email Templates → Confirm signup. Keep `{{ .ConfirmationURL }}` as the button link so Supabase can verify the token and return the customer to the site. Supabase's default sender address/display name is controlled by its email service; configure custom SMTP in Supabase and set the sender name/address there if you want the message to come from Shayyan Garments.
+
 ## Connect the admin CRM to Supabase
 
 The CRM reads and updates Supabase records only. It does not seed sample orders, customers, or dashboard metrics.

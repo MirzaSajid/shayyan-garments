@@ -7,16 +7,34 @@ import {
 import { createClient } from '@supabase/supabase-js'
 import './App.css'
 
+const getAppHashParams = () => {
+  const hash = window.location.hash.slice(1)
+  const queryIndex = hash.indexOf('?')
+  return new URLSearchParams(queryIndex === -1 ? hash : hash.slice(queryIndex + 1))
+}
+
 const getAppRouteFromHash = () => {
   const hash = window.location.hash.slice(1)
-  return /^admin-reset(?:[?&]|$)/.test(hash) ? 'admin-reset' : hash || 'home'
+  const route = hash.split(/[?&]/, 1)[0]
+  if (/^admin-reset$/.test(route)) return 'admin-reset'
+  const hashParams = getAppHashParams()
+  if (hashParams.has('access_token')) {
+    return hashParams.get('type') === 'recovery' ? 'admin-reset' : 'auth'
+  }
+  return route || 'home'
 }
 
 const isPasswordRecoveryRedirect = typeof window !== 'undefined'
   && (
     getAppRouteFromHash() === 'admin-reset'
-    || new URLSearchParams(window.location.hash.slice(1)).get('type') === 'recovery'
+    || getAppHashParams().get('type') === 'recovery'
     || new URLSearchParams(window.location.search).get('type') === 'recovery'
+  )
+
+const isEmailVerificationRedirect = typeof window !== 'undefined'
+  && (
+    getAppHashParams().get('type') === 'signup'
+    || ((getAppHashParams().has('code') || new URLSearchParams(window.location.search).has('code')) && getAppRouteFromHash() === 'auth')
   )
 
 const customerAuth = import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_ANON_KEY
@@ -625,7 +643,7 @@ function AuthPage() {
   const [user, setUser] = useState(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState(() => customerAuth ? '' : 'Customer authentication is not configured. Check the VITE_SUPABASE settings in .env.')
-  const [notice, setNotice] = useState('')
+  const [notice, setNotice] = useState(() => isEmailVerificationRedirect ? 'Your email has been verified successfully.' : '')
 
   useEffect(() => {
     if (!customerAuth) return undefined
@@ -663,7 +681,10 @@ function AuthPage() {
         const { data, error: signUpError } = await customerAuth.auth.signUp({
           email,
           password,
-          options: { data: { full_name: String(form.get('name')).trim() } },
+          options: {
+            data: { full_name: String(form.get('name')).trim() },
+            emailRedirectTo: `${window.location.origin}/#auth`,
+          },
         })
         if (signUpError) throw signUpError
         sessionStorage.setItem('account_after_auth', 'true')
@@ -710,6 +731,7 @@ function AuthPage() {
           {user ? (
             <div className="customer-account">
               <p className="eyebrow">YOUR ACCOUNT</p>
+              {notice && <div className="auth-feedback success" role="status">{notice}</div>}
               <h2>You’re signed in.</h2>
               <p>{user.email}</p>
               <button className="auth-submit" onClick={() => { window.location.hash = 'account' }}>View my orders <ArrowRight size={17} /></button>
