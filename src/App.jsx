@@ -1148,9 +1148,8 @@ function useCustomerDiscountRewards(session, refreshKey = 0) {
       const outcomeIndex = Number(result.outcome_index)
       setRotation((current) => {
         const currentAngle = ((current % 360) + 360) % 360
-        // Keep the result inside its prize slice, never on the dividing line.
-        const safeOffset = [-8, 7, -5, 5, -3, 3][Math.floor(Math.random() * 6)]
-        const targetAngle = (360 - outcomeIndex * 45 - safeOffset) % 360
+        // Each CSS segment is 45deg. Land its exact center at the top pointer.
+        const targetAngle = (360 - (outcomeIndex * 45 + 22.5)) % 360
         const angleToTarget = (targetAngle - currentAngle + 360) % 360
         return current + 360 * 7 + angleToTarget
       })
@@ -1183,7 +1182,7 @@ function CustomerDiscountSpinPanel({ rewards }) {
     <span
       className="discount-wheel-label"
       key={`${discountPercent}-${index}`}
-      style={{ transform: `translate(-50%,-50%) rotate(${index * 45}deg) translateY(-82px) rotate(${-index * 45}deg)` }}
+      style={{ transform: `translate(-50%,-50%) rotate(${index * 45 + 22.5}deg) translateY(-68px) rotate(${-index * 45 - 22.5}deg)` }}
     >{discountPercent ? `${discountPercent}%` : 'No win'}</span>
   ))
   const activeVoucher = status?.active_voucher
