@@ -3541,15 +3541,15 @@ export default function App() {
         >
           <Heart size={19} fill={liked.includes(product.id) ? 'currentColor' : 'none'} />
         </button>
-        <button
-          className="quick-add"
-          type="button"
-          disabled={Number(product.stock) < 1 || product.colorUnavailable}
-          onClick={() => setConfiguringProduct(product)}
-        >
-          {Number(product.stock) < 1 || product.colorUnavailable ? 'Out of stock' : 'Add to cart'}
-        </button>
       </div>
+      <button
+        className="quick-add"
+        type="button"
+        disabled={Number(product.stock) < 1 || product.colorUnavailable}
+        onClick={() => setConfiguringProduct(product)}
+      >
+        {Number(product.stock) < 1 || product.colorUnavailable ? 'Out of stock' : 'Add to cart'}
+      </button>
       <div className="product-info">
         <p>{product.main_category || product.category}{product.subcategory ? ` · ${product.subcategory}` : ''}</p>
         <h3><a href={`#product/${encodeURIComponent(product.id)}`}>{product.name}</a></h3>
@@ -3557,7 +3557,6 @@ export default function App() {
           {hasProductDiscount(product) && <del>{formatPrice(product.price)}</del>}
           <span>{formatPrice(getProductPrice(product))}</span>
         </div>
-        <a className="product-details-link" href={`#product/${encodeURIComponent(product.id)}`}>View details <ArrowRight size={13} /></a>
       </div>
     </article>
   )
