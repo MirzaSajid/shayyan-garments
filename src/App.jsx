@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   Search, UserRound, Heart, ShoppingBag, Menu, X, ArrowRight,
   Minus, Plus, ChevronDown, Gem, ShieldCheck, Shirt, Zap,
@@ -1230,7 +1231,7 @@ function CustomerDiscountSpinPanel({ rewards }) {
   )
 }
 
-function StorefrontSpinLauncher({ inHeader = false }) {
+function StorefrontSpinLauncher({ inHeader = false, onActivate }) {
   const [session, setSession] = useState(null)
   const [sessionLoading, setSessionLoading] = useState(Boolean(customerAuth))
   const [sessionError, setSessionError] = useState('')
@@ -1269,8 +1270,13 @@ function StorefrontSpinLauncher({ inHeader = false }) {
     const closeOnEscape = (event) => {
       if (event.key === 'Escape') setOpen(false)
     }
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
     window.addEventListener('keydown', closeOnEscape)
-    return () => window.removeEventListener('keydown', closeOnEscape)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', closeOnEscape)
+    }
   }, [open])
 
   return (
@@ -1284,14 +1290,19 @@ function StorefrontSpinLauncher({ inHeader = false }) {
         onPointerMove={inHeader ? undefined : launcherDrag.onPointerMove}
         onPointerUp={inHeader ? undefined : launcherDrag.onPointerUp}
         onPointerCancel={inHeader ? undefined : launcherDrag.onPointerCancel}
-        onClick={inHeader ? () => setOpen(true) : (event) => launcherDrag.handleClick(event, () => setOpen(true))}
+        onClick={inHeader
+          ? () => {
+            setOpen(true)
+            onActivate?.()
+          }
+          : (event) => launcherDrag.handleClick(event, () => setOpen(true))}
         aria-label="Open Spin and Win rewards"
         title="Drag to move Spin & Win"
       >
         <span className="discount-spin-launcher-logo" aria-hidden="true"><span>SG</span></span>
         <span>Spin &amp; Win</span>
       </button>
-      {open && (
+      {open && createPortal(
         <>
           <button className="discount-spin-modal-backdrop" type="button" onClick={() => setOpen(false)} aria-label="Close Spin and Win" />
           <section className="discount-spin-modal" role="dialog" aria-modal="true" aria-labelledby="storefront-spin-modal-title">
@@ -1312,7 +1323,8 @@ function StorefrontSpinLauncher({ inHeader = false }) {
               </div>
             )}
           </section>
-        </>
+        </>,
+        document.body
       )}
     </>
   )
@@ -3828,8 +3840,8 @@ export default function App() {
           )}
           <a href="#story" onClick={() => setMenuOpen(false)}>About Us</a>
           <a href="#contact" onClick={() => setMenuOpen(false)}>Contact</a>
-          <div className="mobile-nav-spin" onClick={() => setMenuOpen(false)}>
-            <StorefrontSpinLauncher inHeader />
+          <div className="mobile-nav-spin">
+            <StorefrontSpinLauncher inHeader onActivate={() => setMenuOpen(false)} />
           </div>
         </nav>
         {menuOpen && (

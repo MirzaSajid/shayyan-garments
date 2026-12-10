@@ -555,7 +555,7 @@ footer { background:#eee9df; color:#27241f; }
 .discount-spin-launcher-logo { width:42px; height:42px; display:grid; place-items:center; border:3px solid #f5ead7; border-radius:50%; background:conic-gradient(#a57d45 0deg 45deg,#d9c6a5 45deg 90deg,#967249 90deg 135deg,#e5d7c1 135deg 180deg,#7c5e3a 180deg 225deg,#c8b18d 225deg 270deg,#a1845d 270deg 315deg,#eee4d5 315deg 360deg); box-shadow:0 0 0 2px #8b6a3d; }
 .discount-spin-launcher-logo>span { display:grid; width:19px; height:19px; place-items:center; border-radius:50%; background:#fff; color:#171717; font-size:7px; font-weight:800; letter-spacing:-.05em; }
 .discount-spin-modal-backdrop { position:fixed; z-index:90; inset:0; border:0; background:rgba(18,18,18,.58); backdrop-filter:blur(3px); }
-.discount-spin-modal { position:fixed; z-index:91; left:50%; top:50%; transform:translate(-50%,-50%); width:min(760px,calc(100vw - 32px)); max-height:calc(100vh - 32px); overflow:auto; background:#fff; box-shadow:0 24px 80px rgba(0,0,0,.26); }
+.discount-spin-modal { position:fixed; z-index:91; left:50%; top:50%; transform:translate(-50%,-50%); width:min(760px,calc(100vw - 32px)); max-height:calc(100vh - 32px); overflow:auto; overscroll-behavior:contain; background:#fff; box-shadow:0 24px 80px rgba(0,0,0,.26); }
 .discount-spin-modal-header { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:16px 22px; border-bottom:1px solid #e3e2dc; }
 .discount-spin-modal-header .eyebrow { margin:0 0 4px; color:#8a7049; font-size:8px; letter-spacing:.14em; }
 .discount-spin-modal-header h2 { margin:0; font-family:'Manrope',sans-serif; font-size:20px; letter-spacing:-.04em; }
@@ -986,7 +986,7 @@ footer { background:#eee9df; color:#27241f; }
 .checkout-header { min-height:66px; padding:0 18px; } .checkout-layout { grid-template-columns:1fr; gap:28px; padding:36px 18px 56px; } .checkout-layout h1 { font-size:30px; } .checkout-form { grid-template-columns:1fr; } .checkout-form label,.checkout-notes,.checkout-submit { grid-column:1; }
 .discount-reward-panel { grid-template-columns:1fr; gap:8px; padding:17px; } .discount-reward-copy h2 { font-size:20px; } .discount-wheel-shell { width:190px; margin:8px auto 4px; } .discount-wheel-label { transform-origin:center; }
 .discount-spin-launcher:not(.header-spin-launcher) { top:76px; right:12px; bottom:auto; min-height:50px; padding-right:13px; font-size:10px; } .discount-spin-launcher:not(.header-spin-launcher) .discount-spin-launcher-logo { width:36px; height:36px; }
-.discount-spin-modal { width:calc(100vw - 20px); max-height:calc(100dvh - 20px); } .discount-spin-modal-header { padding:13px 16px; }
+.discount-spin-modal { position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); width:calc(100vw - 20px); max-height:calc(100dvh - 20px); overflow-y:auto; } .discount-spin-modal-header { padding:13px 16px; }
 .customer-orders-page .checkout-header { min-height:0; flex-wrap:wrap; gap:14px; padding:16px; }
 .customer-orders-page .checkout-header>.logo { flex:1 1 100%; }
 .customer-orders-page .customer-orders-actions { width:100%; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
