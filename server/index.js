@@ -456,7 +456,6 @@ app.get('/api/products', requireConfiguration, async (_req, res) => {
     .from('products')
     .select('id,name,category,main_category,subcategory,product_type,description,sku,season,price,sale_price,stock,image_url,images,sizes,colors,discount_percent,fabric_type,fit_type,featured,new_arrival,best_seller,created_at')
     .eq('active', true)
-    .gt('stock', 0)
     .order('created_at', { ascending: false })
     .limit(500)
   if (error) return sendDatabaseError(res, error)

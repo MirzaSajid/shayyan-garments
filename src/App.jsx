@@ -122,7 +122,12 @@ function getDeliveryCharge(subtotal, hasItems) {
 }
 
 function getProductPrice(product) {
-  return Number(product.discounted_price ?? product.price)
+  const regularPrice = Number(product.price)
+  const salePrice = product.sale_price == null ? null : Number(product.sale_price)
+  const serverDiscountedPrice = product.discounted_price == null ? null : Number(product.discounted_price)
+  const candidates = [salePrice, serverDiscountedPrice].filter((price) =>
+    Number.isFinite(price) && price >= 0 && price < regularPrice)
+  return candidates.length ? Math.min(...candidates) : regularPrice
 }
 
 function normalizeProductType(value) {
@@ -136,7 +141,7 @@ function findProductParentCategory(categories, productType) {
 }
 
 function hasProductDiscount(product) {
-  return Number(product.discount_percent) > 0 && getProductPrice(product) < Number(product.price)
+  return getProductPrice(product) < Number(product.price)
 }
 
 function getCartUnitPrice(item, extraDiscountPercent = 0) {
