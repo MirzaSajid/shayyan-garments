@@ -17,6 +17,21 @@ const getAppHashParams = () => {
   return new URLSearchParams(queryIndex === -1 ? hash : hash.slice(queryIndex + 1))
 }
 
+const shopReturnCategoryKey = 'shopReturnCategory'
+const shopReturnScrollKey = 'shopReturnScrollY'
+
+function rememberShopContext(category) {
+  sessionStorage.setItem(shopReturnCategoryKey, category || 'All')
+  sessionStorage.setItem(shopReturnScrollKey, String(window.scrollY))
+}
+
+function getShopReturnHref() {
+  const category = sessionStorage.getItem(shopReturnCategoryKey)
+  return category && category !== 'All'
+    ? `#shop?category=${encodeURIComponent(category)}`
+    : '#shop'
+}
+
 const getAppRouteFromHash = () => {
   const hash = window.location.hash.slice(1)
   const route = hash.split(/[?&]/, 1)[0]
@@ -2763,6 +2778,15 @@ function ShopPage({
   const [minimumPrice, setMinimumPrice] = useState('')
   const [maximumPrice, setMaximumPrice] = useState('')
   const [sort, setSort] = useState('newest')
+  useLayoutEffect(() => {
+    const savedScroll = Number(sessionStorage.getItem(shopReturnScrollKey))
+    if (!savedScroll) return undefined
+    const timeoutId = window.setTimeout(() => {
+      window.scrollTo(0, savedScroll)
+      sessionStorage.removeItem(shopReturnScrollKey)
+    }, 0)
+    return () => window.clearTimeout(timeoutId)
+  }, [])
   const selectedParentCategory = ['Discounted', 'New arrivals'].includes(selectedCategory) ? null : categories.find((category) => category.name === selectedCategory
     || (category.items || []).some((item) => normalizeProductType(item) === normalizeProductType(selectedCategory)))
   const resolvedMainCategory = mainCategory || selectedParentCategory?.name || ''
@@ -3106,14 +3130,14 @@ function ProductDetailPage({ product, loading, error, onAdd, onOpenBag }) {
   }
 
   if (!product) {
-    return <main className="product-detail-page"><a href="#shop">Back to shop</a><p>{loading ? 'Loading product details…' : error || 'Product not found or no longer available.'}</p></main>
+    return <main className="product-detail-page"><a href={getShopReturnHref()}>Back to shop</a><p>{loading ? 'Loading product details…' : error || 'Product not found or no longer available.'}</p></main>
   }
 
   return (
     <div className="shop-page">
       <header className="shop-page-header">
         <a className="logo" href="#home"><span>SHAYYAN</span><small>GARMENTS</small></a>
-        <nav><a href="#shop">Back to shop</a><a href="#account">My account</a><button type="button" onClick={onOpenBag}>Bag</button></nav>
+        <nav><a href={getShopReturnHref()}>Back to shop</a><a href="#account">My account</a><button type="button" onClick={onOpenBag}>Bag</button></nav>
       </header>
       <main className="product-detail-page">
         <div className="product-detail-gallery">
@@ -3213,7 +3237,8 @@ export default function App() {
   const [liked, setLiked] = useState(readSavedWishlist)
   const [products, setProducts] = useState([])
   const [categories, setCategories] = useState([])
-  const [selectedCategory, setSelectedCategory] = useState('All')
+  const [selectedCategory, setSelectedCategory] = useState(() =>
+    getAppRouteFromHash() === 'shop' ? (getAppHashParams().get('category') || 'All') : 'All')
   const [selectedSeason, setSelectedSeason] = useState('All')
   const [catalogLoading, setCatalogLoading] = useState(true)
   const [catalogError, setCatalogError] = useState('')
@@ -3316,6 +3341,10 @@ export default function App() {
       }
       const nextRoute = getAppRouteFromHash()
       setRoute(nextRoute)
+      if (nextRoute === 'shop') {
+        const category = getAppHashParams().get('category')
+        if (category) setSelectedCategory(category)
+      }
       if (nextRoute === 'home') resetHomeView()
     }
     window.addEventListener('hashchange', onHashChange)
@@ -3514,7 +3543,10 @@ export default function App() {
           className="product-card-image-open"
           type="button"
           aria-label={`View details for ${product.name}`}
-          onClick={() => { window.location.hash = `product/${encodeURIComponent(product.id)}` }}
+          onClick={() => {
+            rememberShopContext(selectedCategory)
+            window.location.hash = `product/${encodeURIComponent(product.id)}`
+          }}
         >
           <img
             src={product.image}
@@ -3552,7 +3584,7 @@ export default function App() {
       </button>
       <div className="product-info">
         <p>{product.main_category || product.category}{product.subcategory ? ` · ${product.subcategory}` : ''}</p>
-        <h3><a href={`#product/${encodeURIComponent(product.id)}`}>{product.name}</a></h3>
+        <h3><a href={`#product/${encodeURIComponent(product.id)}`} onClick={() => rememberShopContext(selectedCategory)}>{product.name}</a></h3>
         <div className={hasProductDiscount(product) ? 'price price-discounted' : 'price'}>
           {hasProductDiscount(product) && <del>{formatPrice(product.price)}</del>}
           <span>{formatPrice(getProductPrice(product))}</span>
@@ -3575,7 +3607,6 @@ export default function App() {
           onConfirmProduct={(selection) => {
             if (!configuringProduct) return
             addToCart(configuringProduct, selection)
-            window.location.hash = 'home'
           }}
         />
         <CustomerSupportAgent />
@@ -3602,7 +3633,6 @@ export default function App() {
         onConfirmProduct={(selection) => {
           if (!configuringProduct) return
           addToCart(configuringProduct, selection)
-          window.location.hash = 'home'
         }}
       />
     )
@@ -3623,7 +3653,6 @@ export default function App() {
         onAdd={(selection) => {
           if (!product) return
           addToCart(product, selection)
-          window.location.hash = 'home'
         }}
       />
     )
