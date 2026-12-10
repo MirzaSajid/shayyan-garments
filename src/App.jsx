@@ -1659,62 +1659,81 @@ function CheckoutPage({ cart, onOrderComplete, onQuantityChange }) {
       ) : (
         <div className="checkout-layout">
           <section>
-            <p className="eyebrow">SECURE CHECKOUT · {session?.user?.email}</p>
-            <h1>Where should we deliver?</h1>
-            <p className="checkout-caption">Add your contact and delivery details. Pay 50% in advance; the remaining balance is due on delivery.</p>
+            <p className="eyebrow checkout-eyebrow"><ShieldCheck size={14} /> SECURE CHECKOUT</p>
+            <h1>Let’s get your order to you.</h1>
+            <p className="checkout-caption">Add your details below. Pay 50% in advance and the rest when your order arrives.</p>
             <CustomerDiscountSpinPanel rewards={rewards} />
             {error && <div className="auth-feedback error" role="alert">{error}</div>}
             <form className="checkout-form" onSubmit={submitOrder}>
-              <label className="checkout-wide">Full name<input name="name" autoComplete="name" defaultValue={session?.user?.user_metadata?.full_name || ''} placeholder="Name for delivery" required /></label>
-              <label>Email address<input value={session?.user?.email || ''} autoComplete="email" readOnly /></label>
-              <label>Phone / WhatsApp<input name="phone" type="tel" autoComplete="tel" placeholder="03XX XXXXXXX" pattern="[0-9+() -]{7,20}" required /></label>
-              <label><span className="checkout-label-row">Alternate phone <small>Optional</small></span><input name="alternate_phone" type="tel" autoComplete="tel-national" placeholder="03XX XXXXXXX" pattern="[0-9+() -]{7,20}" /></label>
-              <label>Province / region<select name="province" autoComplete="address-level1" defaultValue="" required>
-                <option value="" disabled>Select province / region</option>
-                {['Punjab', 'Sindh', 'Khyber Pakhtunkhwa', 'Balochistan', 'Islamabad Capital Territory', 'Azad Jammu and Kashmir', 'Gilgit-Baltistan'].map((province) => <option key={province}>{province}</option>)}
-              </select></label>
-              <label>City<input name="city" autoComplete="address-level2" placeholder="Your city" required /></label>
-              <label><span className="checkout-label-row">Area / neighborhood <small>Optional</small></span><input name="area" autoComplete="address-level3" placeholder="Area or neighborhood" /></label>
-              <label><span className="checkout-label-row">Postal code <small>Optional</small></span><input name="postal_code" inputMode="numeric" autoComplete="postal-code" placeholder="5-digit code" pattern="[0-9]{5}" /></label>
-              <label className="checkout-wide">Street address<input name="address" autoComplete="street-address" placeholder="House / flat, street, block" required /></label>
-              <label className="checkout-wide"><span className="checkout-label-row">Nearby landmark <small>Optional</small></span><input name="landmark" placeholder="A nearby shop, masjid, or landmark" /></label>
-              <label className="checkout-wide"><span className="checkout-label-row">Delivery instructions <small>Optional</small></span><textarea name="notes" rows="3" placeholder="Any helpful details for the rider?" /></label>
-              <fieldset className="checkout-payment-method checkout-wide">
-                <legend>Pay 50% advance via</legend>
-                <div className="checkout-payment-options">
-                  {Object.keys(advancePaymentAccounts).map((method) => (
-                    <label className={`checkout-payment-option${advancePaymentMethod === method ? ' selected' : ''}`} key={method}>
-                      <input
-                        type="radio"
-                        name="advance_payment_method"
-                        value={method}
-                        checked={advancePaymentMethod === method}
-                        onChange={(event) => setAdvancePaymentMethod(event.target.value)}
-                        required
-                      />
-                      <img src={method === 'JazzCash' ? '/jazzcash.png' : '/meezan-bank.png'} alt="" />
-                      <span>{method}</span>
-                    </label>
-                  ))}
+              <section className="checkout-section checkout-wide">
+                <div className="checkout-section-heading">
+                  <span className="checkout-step-number">01</span>
+                  <div><h2>Your contact details</h2><p>So our team can confirm your order.</p></div>
                 </div>
-              </fieldset>
-              <div className="payment-instructions checkout-wide">
-                <ShoppingBag size={18} />
-                <div>
-                  <strong>{advancePaymentMethod} payment details</strong>
-                  <span>Account title: {selectedPaymentAccount.accountTitle}</span>
-                  <span>Account number: {selectedPaymentAccount.accountNumber}</span>
-                  {selectedPaymentAccount.iban && <span>IBAN: {selectedPaymentAccount.iban}</span>}
-                  <span>Send {formatPrice(advanceAmount)} now. Pay the remaining {formatPrice(remainingBalance)} in cash on delivery.</span>
+                <label className="checkout-wide">Full name<input name="name" autoComplete="name" defaultValue={session?.user?.user_metadata?.full_name || ''} placeholder="Name for delivery" required /></label>
+                <label>Email address<input value={session?.user?.email || ''} autoComplete="email" readOnly /></label>
+                <label>Phone / WhatsApp<input name="phone" type="tel" autoComplete="tel" placeholder="03XX XXXXXXX" pattern="[0-9+() -]{7,20}" required /></label>
+                <label><span className="checkout-label-row">Alternate phone <small>Optional</small></span><input name="alternate_phone" type="tel" autoComplete="tel-national" placeholder="03XX XXXXXXX" pattern="[0-9+() -]{7,20}" /></label>
+              </section>
+              <section className="checkout-section checkout-wide">
+                <div className="checkout-section-heading">
+                  <span className="checkout-step-number">02</span>
+                  <div><h2>Delivery address</h2><p>Where should we bring your order?</p></div>
                 </div>
-              </div>
-              <label className="checkout-wide payment-proof-input">Transaction screenshot
-                <input name="payment_proof" type="file" accept="image/jpeg,image/png,image/webp" required />
-                <small>Upload the transfer receipt after paying the 50% advance. JPG, PNG, or WebP, max 5 MB.</small>
-              </label>
+                <label>Province / region<select name="province" autoComplete="address-level1" defaultValue="" required>
+                  <option value="" disabled>Select province / region</option>
+                  {['Punjab', 'Sindh', 'Khyber Pakhtunkhwa', 'Balochistan', 'Islamabad Capital Territory', 'Azad Jammu and Kashmir', 'Gilgit-Baltistan'].map((province) => <option key={province}>{province}</option>)}
+                </select></label>
+                <label>City<input name="city" autoComplete="address-level2" placeholder="Your city" required /></label>
+                <label><span className="checkout-label-row">Area / neighborhood <small>Optional</small></span><input name="area" autoComplete="address-level3" placeholder="Area or neighborhood" /></label>
+                <label><span className="checkout-label-row">Postal code <small>Optional</small></span><input name="postal_code" inputMode="numeric" autoComplete="postal-code" placeholder="5-digit code" pattern="[0-9]{5}" /></label>
+                <label className="checkout-wide">Street address<input name="address" autoComplete="street-address" placeholder="House / flat, street, block" required /></label>
+                <label className="checkout-wide"><span className="checkout-label-row">Nearby landmark <small>Optional</small></span><input name="landmark" placeholder="A nearby shop, masjid, or landmark" /></label>
+                <label className="checkout-wide"><span className="checkout-label-row">Delivery instructions <small>Optional</small></span><textarea name="notes" rows="3" placeholder="Any helpful details for the rider?" /></label>
+              </section>
+              <section className="checkout-section checkout-wide">
+                <div className="checkout-section-heading">
+                  <span className="checkout-step-number">03</span>
+                  <div><h2>Pay your advance</h2><p>Choose a secure payment method for your 50% deposit.</p></div>
+                </div>
+                <fieldset className="checkout-payment-method checkout-wide">
+                  <legend>Choose payment method</legend>
+                  <div className="checkout-payment-options">
+                    {Object.keys(advancePaymentAccounts).map((method) => (
+                      <label className={`checkout-payment-option${advancePaymentMethod === method ? ' selected' : ''}`} key={method}>
+                        <input
+                          type="radio"
+                          name="advance_payment_method"
+                          value={method}
+                          checked={advancePaymentMethod === method}
+                          onChange={(event) => setAdvancePaymentMethod(event.target.value)}
+                          required
+                        />
+                        <img src={method === 'JazzCash' ? '/jazzcash.png' : '/meezan-bank.png'} alt="" />
+                        <span>{method}</span>
+                      </label>
+                    ))}
+                  </div>
+                </fieldset>
+                <div className="payment-instructions checkout-wide">
+                  <ShoppingBag size={18} />
+                  <div>
+                    <strong>{advancePaymentMethod} payment details</strong>
+                    <span>Account title: {selectedPaymentAccount.accountTitle}</span>
+                    <span>Account number: {selectedPaymentAccount.accountNumber}</span>
+                    {selectedPaymentAccount.iban && <span>IBAN: {selectedPaymentAccount.iban}</span>}
+                    <span>Send {formatPrice(advanceAmount)} now. Pay the remaining {formatPrice(remainingBalance)} in cash on delivery.</span>
+                  </div>
+                </div>
+                <label className="checkout-wide payment-proof-input">Transaction screenshot
+                  <input name="payment_proof" type="file" accept="image/jpeg,image/png,image/webp" required />
+                  <small>Upload your transfer receipt. JPG, PNG, or WebP, max 5 MB.</small>
+                </label>
+              </section>
               <button className="checkout-submit checkout-wide" type="submit" disabled={submitting || !cart.length}>
                 {submitting ? 'Placing your order…' : `Place order · ${formatPrice(orderTotal)}`}
               </button>
+              <p className="checkout-safe-note checkout-wide"><ShieldCheck size={14} /> Your details are only used to deliver and confirm this order.</p>
             </form>
           </section>
           <aside className="checkout-summary">
