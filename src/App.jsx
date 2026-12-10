@@ -313,11 +313,22 @@ function ProductDiscountTicker({ products }) {
 
   return (
     <div className="discount-ticker" role="note" aria-label="Current discounted products">
-      <div className="discount-ticker-track" aria-hidden="true">
+      <div className="discount-ticker-track">
         {[0, 1].map((group) => (
           <span className="discount-ticker-group" key={group}>
             {discountedProducts.map((product) => (
-              <span key={`${group}-${product.id}`}>{product.discount_percent}% OFF — {product.name}</span>
+              <button
+                type="button"
+                className="discount-ticker-item"
+                key={`${group}-${product.id}`}
+                onClick={() => {
+                  window.location.hash = `product/${encodeURIComponent(product.id)}`
+                }}
+                aria-label={`Open ${product.name}, ${product.discount_percent}% off`}
+              >
+                <span>{product.discount_percent}% OFF</span>
+                <strong>{product.name}</strong>
+              </button>
             ))}
           </span>
         ))}
@@ -881,7 +892,7 @@ function CustomerSupportAgent() {
   ])
   const messagesEndRef = useRef(null)
   const launcherRef = useRef(null)
-  const launcherDrag = useDraggableLauncher('shayyan-support-launcher-position', launcherRef)
+  const launcherDrag = useDraggableLauncher('shayyan-support-launcher-position-v2', launcherRef)
   const supportPanelWidth = window.innerWidth <= 900
     ? window.innerWidth - 24
     : Math.min(370, window.innerWidth - 32)
@@ -1219,7 +1230,7 @@ function CustomerDiscountSpinPanel({ rewards }) {
   )
 }
 
-function StorefrontSpinLauncher() {
+function StorefrontSpinLauncher({ inHeader = false }) {
   const [session, setSession] = useState(null)
   const [sessionLoading, setSessionLoading] = useState(Boolean(customerAuth))
   const [sessionError, setSessionError] = useState('')
@@ -1266,14 +1277,14 @@ function StorefrontSpinLauncher() {
     <>
       <button
         ref={launcherRef}
-        className="discount-spin-launcher"
+        className={`discount-spin-launcher${inHeader ? ' header-spin-launcher' : ''}`}
         type="button"
-        style={launcherDrag.style}
-        onPointerDown={launcherDrag.onPointerDown}
-        onPointerMove={launcherDrag.onPointerMove}
-        onPointerUp={launcherDrag.onPointerUp}
-        onPointerCancel={launcherDrag.onPointerCancel}
-        onClick={(event) => launcherDrag.handleClick(event, () => setOpen(true))}
+        style={inHeader ? undefined : launcherDrag.style}
+        onPointerDown={inHeader ? undefined : launcherDrag.onPointerDown}
+        onPointerMove={inHeader ? undefined : launcherDrag.onPointerMove}
+        onPointerUp={inHeader ? undefined : launcherDrag.onPointerUp}
+        onPointerCancel={inHeader ? undefined : launcherDrag.onPointerCancel}
+        onClick={inHeader ? () => setOpen(true) : (event) => launcherDrag.handleClick(event, () => setOpen(true))}
         aria-label="Open Spin and Win rewards"
         title="Drag to move Spin & Win"
       >
@@ -3816,6 +3827,7 @@ export default function App() {
           />
         )}
         <div className="header-actions">
+          <StorefrontSpinLauncher inHeader />
           <button className="icon-button" aria-label="Search products" onClick={() => { window.location.hash = 'shop' }}><Search size={20} /></button>
           <a className="account-link" href="#account" aria-label="My account and orders"><UserRound size={17} /><span>My account</span></a>
           <button className="icon-button account-button" type="button" aria-label={`Wishlist with ${savedWishlistCount} products`} onClick={() => { window.location.hash = 'wishlist' }}>
@@ -4229,7 +4241,6 @@ export default function App() {
           onConfirm={(selection) => addToCart(configuringProduct, selection)}
         />
       )}
-      <StorefrontSpinLauncher />
       <CustomerSupportAgent />
     </div>
   )
