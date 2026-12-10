@@ -146,6 +146,11 @@ function getCartUnitPrice(item, extraDiscountPercent = 0) {
   return Math.min(markdownPrice, salePrice)
 }
 
+function optimizedImageUrl(url, width) {
+  if (typeof url !== 'string' || !/^https:\/\/[^/]+\.supabase\.co\/storage\/v1\/object\/public\//.test(url)) return url
+  return `/api/img?w=${width}&src=${encodeURIComponent(url)}`
+}
+
 function getColorImages(product, color) {
   const images = (product.images || []).filter((image) => image?.url)
   if (Number(product.stock) < 1) return [{ url: outOfStockImage, color: null, unavailable: true }]
@@ -3578,8 +3583,10 @@ export default function App() {
           }}
         >
           <img
-            src={product.image}
+            src={optimizedImageUrl(product.image, 640)}
             alt={product.name}
+            loading="lazy"
+            decoding="async"
             onError={(event) => handleProductImageError(event, product)}
           />
         </button>
@@ -4199,7 +4206,7 @@ export default function App() {
             <div className="empty-cart"><ShoppingBag size={38} /><p>Your cart is empty</p><button onClick={() => setCartOpen(false)}>Continue shopping</button></div>
           ) : cart.map((item) => (
             <div className="cart-item" key={item.lineId}>
-              <img src={item.image} alt={item.name} />
+              <img src={optimizedImageUrl(item.image, 200)} alt={item.name} />
               <div className="cart-item-info">
                 <h3>{item.name}</h3>
                 <p className="cart-item-price">

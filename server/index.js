@@ -418,6 +418,39 @@ function applyCategoryMetadata(products, categories) {
   })
 }
 
+const imageCache = new Map()
+const imageCacheLimit = 200
+
+app.get('/api/img', async (req, res) => {
+  try {
+    const source = new URL(String(req.query.src || ''))
+    const allowedHost = SUPABASE_URL ? new URL(SUPABASE_URL).host : ''
+    if (!allowedHost || source.host !== allowedHost || !source.pathname.startsWith('/storage/v1/object/public/')) {
+      return res.status(400).json({ error: 'Unsupported image source.' })
+    }
+    const width = Math.min(1600, Math.max(80, Number.parseInt(req.query.w, 10) || 600))
+    const key = `${source.href}|${width}`
+    let cached = imageCache.get(key)
+    if (!cached) {
+      const upstream = await fetch(source.href)
+      if (!upstream.ok) return res.redirect(302, source.href)
+      const { default: sharp } = await import('sharp')
+      const body = await sharp(Buffer.from(await upstream.arrayBuffer()))
+        .rotate()
+        .resize({ width, withoutEnlargement: true })
+        .webp({ quality: 78 })
+        .toBuffer()
+      cached = body
+      if (imageCache.size >= imageCacheLimit) imageCache.delete(imageCache.keys().next().value)
+      imageCache.set(key, cached)
+    }
+    res.set({ 'Content-Type': 'image/webp', 'Cache-Control': 'public, max-age=31536000, immutable' })
+    res.send(cached)
+  } catch {
+    res.status(502).json({ error: 'Image unavailable.' })
+  }
+})
+
 app.get('/api/products', requireConfiguration, async (_req, res) => {
   const { data, error } = await database
     .from('products')

@@ -183,7 +183,9 @@
 .discounted-season-heading h3 { margin:0; font-family:'Manrope',sans-serif; font-size:18px; }
 .discounted-season-heading span { color:#777; font-size:10px; }
 .product-image { height:390px; position:relative; overflow:hidden; background:#ddd; }
-.product-image { border-radius:8px; }
+.product-image { border-radius:8px; background:linear-gradient(100deg,#ece8de 30%,#f7f4ec 50%,#ece8de 70%); background-size:200% 100%; animation:imageShimmer 1.4s linear 8; }
+@keyframes imageShimmer { to { background-position:-200% 0; } }
+@media(prefers-reduced-motion:reduce){ .product-image { animation:none; } }
 .product-image img { width:100%; height:100%; object-fit:cover; filter:saturate(.78) contrast(.98); transition:transform .75s cubic-bezier(.2,.7,.2,1), filter .45s ease; }
 .product-card-image-open { position:absolute; inset:0; width:100%; height:100%; overflow:hidden; border:0; padding:0; background:transparent; cursor:pointer; }
 .product-card-image-open:focus-visible { outline:2px solid #fff; outline-offset:-4px; }
