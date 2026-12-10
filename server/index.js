@@ -231,11 +231,15 @@ const legacyStoreCategoryAliases = new Map([
   ['track suits', 'Tracksuits & Co-ords'],
   ['trousers', 'Trousers'],
   ['pants', 'Pants'],
+  ['hoodies', 'Hoodies'],
+  ['sweatshirts', 'Sweatshirts'],
 ])
 
 const splitCategoryDefaults = {
   pants: ['Baggy Pants', 'Cargo Pants', 'Wide-Leg Pants', 'Straight-Fit Pants', 'Slim-Fit Pants', 'Relaxed-Fit Pants', 'Jogger Pants', 'Parachute Pants', 'Chino Pants', 'Track Pants', 'Denim Pants', 'Linen Pants', 'Palazzo Pants'],
   trousers: ['Baggy Trousers', 'Wide-Leg Trousers', 'Straight-Fit Trousers', 'Slim-Fit Trousers', 'Relaxed-Fit Trousers', 'Cargo Trousers', 'Chino Trousers', 'Formal Trousers', 'Palazzo Trousers', 'Pleated Trousers', 'Tapered Trousers', 'Striped Trousers'],
+  hoodies: ['Pullover Hoodies', 'Zip-Up Hoodies', 'Oversized Hoodies', 'Graphic Hoodies', 'Plain Hoodies', 'Fleece Hoodies'],
+  sweatshirts: ['Crewneck Sweatshirts', 'Printed Sweatshirts', 'Oversized Sweatshirts', 'Plain Sweatshirts', 'Graphic Sweatshirts', 'Fleece Sweatshirts', 'Zip-Up Sweatshirts'],
 }
 
 function isTrouserProductType(value) {
@@ -277,10 +281,37 @@ function normalizeStoreCategories(categories) {
     normalized.splice(normalized.indexOf(combined), 1)
   }
 
+  const hoodieCombinedIndex = normalized.findIndex((category) => String(category.name || '').trim().toLowerCase() === 'hoodies & sweatshirts')
+  if (hoodieCombinedIndex >= 0) {
+    const combined = normalized[hoodieCombinedIndex]
+    const sweatshirtItems = combined.items.filter((item) => /sweatshirt/i.test(String(item)))
+    const hoodieItems = combined.items.filter((item) => /hoodie/i.test(String(item)))
+    let hoodies = normalized.find((category) => String(category.name || '').trim().toLowerCase() === 'hoodies')
+    let sweatshirts = normalized.find((category) => String(category.name || '').trim().toLowerCase() === 'sweatshirts')
+
+    if (!hoodies) {
+      hoodies = { id: 'split-hoodies', name: 'Hoodies', items: [], season: combined.season, discount_percent: combined.discount_percent, featured: combined.featured, image_url: combined.image_url }
+      normalized.splice(hoodieCombinedIndex, 0, hoodies)
+    }
+    if (!sweatshirts) {
+      sweatshirts = { id: 'split-sweatshirts', name: 'Sweatshirts', items: [], season: combined.season, discount_percent: combined.discount_percent, featured: combined.featured, image_url: combined.image_url }
+      normalized.splice(hoodieCombinedIndex + 1, 0, sweatshirts)
+    }
+    hoodies.items = mergeUniqueItems(splitCategoryDefaults.hoodies, hoodieItems, hoodies.items)
+    sweatshirts.items = mergeUniqueItems(splitCategoryDefaults.sweatshirts, sweatshirtItems, sweatshirts.items)
+    hoodies.featured ||= combined.featured
+    sweatshirts.featured ||= combined.featured
+    hoodies.discount_percent = Math.max(Number(hoodies.discount_percent) || 0, Number(combined.discount_percent) || 0)
+    sweatshirts.discount_percent = Math.max(Number(sweatshirts.discount_percent) || 0, Number(combined.discount_percent) || 0)
+    normalized.splice(normalized.indexOf(combined), 1)
+  }
+
   for (const category of normalized) {
     const name = String(category.name || '').trim().toLowerCase()
     if (name === 'pants') category.items = mergeUniqueItems(splitCategoryDefaults.pants, category.items)
     if (name === 'trousers') category.items = mergeUniqueItems(splitCategoryDefaults.trousers, category.items)
+    if (name === 'hoodies') category.items = mergeUniqueItems(splitCategoryDefaults.hoodies, category.items)
+    if (name === 'sweatshirts') category.items = mergeUniqueItems(splitCategoryDefaults.sweatshirts, category.items)
   }
 
   if (!normalized.some((category) => String(category.name || '').trim().toLowerCase() === 'pants')) {
@@ -288,6 +319,12 @@ function normalizeStoreCategories(categories) {
   }
   if (!normalized.some((category) => String(category.name || '').trim().toLowerCase() === 'trousers')) {
     normalized.push({ id: 'split-trousers', name: 'Trousers', items: splitCategoryDefaults.trousers, season: 'All-season', discount_percent: 0, featured: false })
+  }
+  if (!normalized.some((category) => String(category.name || '').trim().toLowerCase() === 'hoodies')) {
+    normalized.push({ id: 'split-hoodies', name: 'Hoodies', items: splitCategoryDefaults.hoodies, season: 'All-season', discount_percent: 0, featured: false })
+  }
+  if (!normalized.some((category) => String(category.name || '').trim().toLowerCase() === 'sweatshirts')) {
+    normalized.push({ id: 'split-sweatshirts', name: 'Sweatshirts', items: splitCategoryDefaults.sweatshirts, season: 'All-season', discount_percent: 0, featured: false })
   }
 
   const categoriesByName = new Map(normalized.map((category) => [
@@ -327,9 +364,14 @@ function normalizeProductMainCategories(products, categories) {
   ]))
   return (products ?? []).map((product) => {
     const mainCategory = String(product.main_category || '').trim().toLowerCase()
+    const productSubcategory = String(product.subcategory || product.category || '').trim()
     const canonicalName = mainCategory === 'pants & trousers'
-      ? (isTrouserProductType(product.subcategory || product.category) ? 'Trousers' : 'Pants')
-      : legacyStoreCategoryAliases.get(mainCategory)
+      ? (isTrouserProductType(productSubcategory) ? 'Trousers' : 'Pants')
+      : mainCategory === 'hoodies & sweatshirts'
+        ? (/sweatshirt/i.test(productSubcategory) ? 'Sweatshirts' : 'Hoodies')
+        : (mainCategory === 'sweaters & knitwear' && /sweatshirt/i.test(productSubcategory))
+          ? 'Sweatshirts'
+          : legacyStoreCategoryAliases.get(mainCategory)
     const normalizedName = canonicalName && categoriesByName.get(canonicalName.toLowerCase())
     return normalizedName ? { ...product, main_category: normalizedName } : product
   })

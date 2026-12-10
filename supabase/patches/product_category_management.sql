@@ -33,7 +33,8 @@ where image_url is not null
 with categories(name, items) as (
   values
     ('Shirts', array['Casual Shirts', 'Polo Shirts', 'Formal Shirts', 'Dress Shirts', 'Oxford Shirts', 'Denim Shirts', 'Linen Shirts', 'Printed Shirts', 'Oversized Shirts', 'China Collar Shirts']::text[]),
-    ('Hoodies & Sweatshirts', array['Pullover Hoodies', 'Zip-Up Hoodies', 'Oversized Hoodies', 'Graphic Hoodies', 'Plain Hoodies', 'Fleece Hoodies', 'Crewneck Sweatshirts', 'Printed Sweatshirts']::text[]),
+    ('Hoodies', array['Pullover Hoodies', 'Zip-Up Hoodies', 'Oversized Hoodies', 'Graphic Hoodies', 'Plain Hoodies', 'Fleece Hoodies']::text[]),
+    ('Sweatshirts', array['Crewneck Sweatshirts', 'Printed Sweatshirts', 'Oversized Sweatshirts', 'Plain Sweatshirts', 'Graphic Sweatshirts', 'Fleece Sweatshirts', 'Zip-Up Sweatshirts']::text[]),
     ('Pants', array['Baggy Pants', 'Cargo Pants', 'Wide-Leg Pants', 'Straight-Fit Pants', 'Slim-Fit Pants', 'Relaxed-Fit Pants', 'Jogger Pants', 'Parachute Pants', 'Chino Pants', 'Track Pants', 'Denim Pants', 'Linen Pants', 'Palazzo Pants']::text[]),
     ('Trousers', array['Baggy Trousers', 'Wide-Leg Trousers', 'Straight-Fit Trousers', 'Slim-Fit Trousers', 'Relaxed-Fit Trousers', 'Cargo Trousers', 'Chino Trousers', 'Formal Trousers', 'Palazzo Trousers', 'Pleated Trousers', 'Tapered Trousers', 'Striped Trousers']::text[]),
     ('Jeans', array['Baggy Jeans', 'Wide-Leg Jeans', 'Straight-Fit Jeans', 'Slim-Fit Jeans', 'Skinny Jeans', 'Relaxed-Fit Jeans', 'Ripped Jeans', 'Washed Jeans', 'Cargo Jeans', 'Flared Jeans']::text[]),
@@ -56,7 +57,8 @@ where not exists (
 with categories(name, items) as (
   values
     ('Shirts', array['Casual Shirts', 'Polo Shirts', 'Formal Shirts', 'Dress Shirts', 'Oxford Shirts', 'Denim Shirts', 'Linen Shirts', 'Printed Shirts', 'Oversized Shirts', 'China Collar Shirts']::text[]),
-    ('Hoodies & Sweatshirts', array['Pullover Hoodies', 'Zip-Up Hoodies', 'Oversized Hoodies', 'Graphic Hoodies', 'Plain Hoodies', 'Fleece Hoodies', 'Crewneck Sweatshirts', 'Printed Sweatshirts']::text[]),
+    ('Hoodies', array['Pullover Hoodies', 'Zip-Up Hoodies', 'Oversized Hoodies', 'Graphic Hoodies', 'Plain Hoodies', 'Fleece Hoodies']::text[]),
+    ('Sweatshirts', array['Crewneck Sweatshirts', 'Printed Sweatshirts', 'Oversized Sweatshirts', 'Plain Sweatshirts', 'Graphic Sweatshirts', 'Fleece Sweatshirts', 'Zip-Up Sweatshirts']::text[]),
     ('Pants', array['Baggy Pants', 'Cargo Pants', 'Wide-Leg Pants', 'Straight-Fit Pants', 'Slim-Fit Pants', 'Relaxed-Fit Pants', 'Jogger Pants', 'Parachute Pants', 'Chino Pants', 'Track Pants', 'Denim Pants', 'Linen Pants', 'Palazzo Pants']::text[]),
     ('Trousers', array['Baggy Trousers', 'Wide-Leg Trousers', 'Straight-Fit Trousers', 'Slim-Fit Trousers', 'Relaxed-Fit Trousers', 'Cargo Trousers', 'Chino Trousers', 'Formal Trousers', 'Palazzo Trousers', 'Pleated Trousers', 'Tapered Trousers', 'Striped Trousers']::text[]),
     ('Jeans', array['Baggy Jeans', 'Wide-Leg Jeans', 'Straight-Fit Jeans', 'Slim-Fit Jeans', 'Skinny Jeans', 'Relaxed-Fit Jeans', 'Ripped Jeans', 'Washed Jeans', 'Cargo Jeans', 'Flared Jeans']::text[]),

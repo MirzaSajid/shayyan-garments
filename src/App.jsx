@@ -83,6 +83,8 @@ function FacebookLogo({ size = 16 }) {
 const categoryImageFallbacks = {
   Shirts: '/shayyan-edit.jpg',
   'Hoodies & Sweatshirts': '/footer-hoodie.jpg',
+  Hoodies: '/footer-hoodie.jpg',
+  Sweatshirts: '/footer-hoodie.jpg',
   Pants: '/footer-joggers.jpg',
   Trousers: '/footer-joggers.jpg',
   Jeans: '/footer-joggers.jpg',
@@ -4074,6 +4076,7 @@ export default function App() {
               <h3>Shop</h3>
               <a href="#shop" onClick={() => selectFooterCategory('New arrivals')}>New arrivals</a>
               <a href="#shop" onClick={() => selectFooterCategory('Hoodies & Sweatshirts')}>Hoodies</a>
+              <a href="#shop" onClick={() => selectFooterCategory('Sweatshirts')}>Sweatshirts</a>
               <a href="#shop" onClick={() => selectFooterCategory('Jackets')}>Jackets</a>
               <a href="#shop" onClick={() => selectFooterCategory('Pants')}>Pants</a>
               <a href="#shop" onClick={() => selectFooterCategory('Trousers')}>Trousers</a>
