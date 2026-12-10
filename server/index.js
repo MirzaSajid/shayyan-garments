@@ -297,7 +297,10 @@ function normalizeStoreCategories(categories) {
   const hiddenAliases = new Set()
 
   for (const category of normalized) {
-    const canonicalName = legacyStoreCategoryAliases.get(String(category.name || '').trim().toLowerCase())
+    const categoryName = String(category.name || '').trim()
+    const categoryKey = categoryName.toLowerCase()
+    const canonicalName = legacyStoreCategoryAliases.get(categoryKey)
+    if (categoryName === canonicalName) continue
     const canonicalCategory = canonicalName && categoriesByName.get(canonicalName.toLowerCase())
     if (!canonicalCategory) continue
 
