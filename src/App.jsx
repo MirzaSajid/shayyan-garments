@@ -2809,6 +2809,7 @@ function ShopPage({
   loading,
   error,
   selectedCategory,
+  searchFocusKey,
   onCategoryChange,
   renderProductCard,
   configuringProduct,
@@ -2834,6 +2835,15 @@ function ShopPage({
     }, 0)
     return () => window.clearTimeout(timeoutId)
   }, [])
+  useEffect(() => {
+    if (!searchFocusKey) return undefined
+    const timeoutId = window.setTimeout(() => {
+      const searchInput = document.getElementById('product-search-input')
+      searchInput?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      searchInput?.focus({ preventScroll: true })
+    }, 120)
+    return () => window.clearTimeout(timeoutId)
+  }, [searchFocusKey])
   const selectedParentCategory = ['Discounted', 'New arrivals'].includes(selectedCategory) ? null : categories.find((category) => category.name === selectedCategory
     || (category.items || []).some((item) => normalizeProductType(item) === normalizeProductType(selectedCategory)))
   const resolvedMainCategory = mainCategory || selectedParentCategory?.name || ''
@@ -3693,6 +3703,7 @@ export default function App() {
         loading={catalogLoading}
         error={catalogError}
         selectedCategory={selectedCategory}
+        searchFocusKey={getAppHashParams().get('search') || ''}
         onCategoryChange={setSelectedCategory}
         renderProductCard={renderProductCard}
         configuringProduct={configuringProduct}
@@ -3836,8 +3847,8 @@ export default function App() {
             aria-label="Search products"
             onClick={() => {
               setMenuOpen(false)
-              window.location.hash = 'shop'
-              window.setTimeout(() => document.getElementById('product-search-input')?.focus(), 350)
+              setSelectedCategory('All')
+              window.location.hash = 'shop?search=1'
             }}
           ><Search size={20} /></button>
           <a className="account-link" href="#account" aria-label="My account and orders"><UserRound size={17} /><span>My account</span></a>
