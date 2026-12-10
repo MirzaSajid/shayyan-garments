@@ -3252,6 +3252,20 @@ export default function App() {
   const [adminPasswordRecovery, setAdminPasswordRecovery] = useState(isPasswordRecoveryRedirect)
 
   useEffect(() => {
+    if (!menuOpen) return undefined
+    const previousOverflow = document.body.style.overflow
+    const closeOnEscape = (event) => {
+      if (event.key === 'Escape') setMenuOpen(false)
+    }
+    document.body.style.overflow = 'hidden'
+    window.addEventListener('keydown', closeOnEscape)
+    return () => {
+      document.body.style.overflow = previousOverflow
+      window.removeEventListener('keydown', closeOnEscape)
+    }
+  }, [menuOpen])
+
+  useEffect(() => {
     try {
       window.localStorage.setItem('shayyan-wishlist', JSON.stringify(liked))
     } catch (error) {
@@ -3683,7 +3697,7 @@ export default function App() {
       </div>
 
       <header className={`header${menuOpen ? ' menu-open' : ''}`}>
-        <button className="icon-button mobile-menu" onClick={() => setMenuOpen(true)} aria-label="Open menu">
+        <button className="icon-button mobile-menu" onClick={() => setMenuOpen(true)} aria-label="Open menu" aria-expanded={menuOpen}>
           <Menu size={22} />
         </button>
         <a className="logo" href="#home" onClick={resetHomeView} aria-label="Shayyan Garments home">
@@ -3747,6 +3761,14 @@ export default function App() {
           <a href="#story" onClick={() => setMenuOpen(false)}>About Us</a>
           <a href="#contact" onClick={() => setMenuOpen(false)}>Contact</a>
         </nav>
+        {menuOpen && (
+          <button
+            className="nav-backdrop"
+            type="button"
+            aria-label="Close menu"
+            onClick={() => setMenuOpen(false)}
+          />
+        )}
         <div className="header-actions">
           <button className="icon-button" aria-label="Search products" onClick={() => { window.location.hash = 'shop' }}><Search size={20} /></button>
           <a className="account-link" href="#account" aria-label="My account and orders"><UserRound size={17} /><span>My account</span></a>
