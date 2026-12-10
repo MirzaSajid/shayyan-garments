@@ -329,7 +329,16 @@ function ProductDiscountTicker({ products }) {
 function AllProductsRunningBar({ products, renderProductCard, title, eyebrow }) {
   const [canScrollLeft, setCanScrollLeft] = useState(false)
   const [canScrollRight, setCanScrollRight] = useState(true)
+  const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 600px)').matches)
+  const [visibleCount, setVisibleCount] = useState(8)
   const viewportRef = useRef(null)
+
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 600px)')
+    const update = () => setIsMobile(query.matches)
+    query.addEventListener('change', update)
+    return () => query.removeEventListener('change', update)
+  }, [])
 
   useEffect(() => {
     const viewport = viewportRef.current
@@ -340,6 +349,28 @@ function AllProductsRunningBar({ products, renderProductCard, title, eyebrow }) 
 
   if (!products.length) return null
 
+  if (isMobile) {
+    const shown = products.slice(0, visibleCount)
+    return (
+      <section className="all-products-running-section all-products-mobile" aria-label={title}>
+        <div className="all-products-running-heading">
+          <p className="eyebrow">{eyebrow}</p>
+          <h2>{title}</h2>
+          <span className="all-products-count">{products.length} styles</span>
+        </div>
+        <div className="all-products-mobile-grid">
+          {shown.map((product) => (
+            <div className="all-products-mobile-card" key={product.id}>{renderProductCard(product)}</div>
+          ))}
+        </div>
+        {visibleCount < products.length && (
+          <button type="button" className="all-products-more" onClick={() => setVisibleCount((count) => count + 8)}>
+            Show more <span>({products.length - visibleCount} left)</span>
+          </button>
+        )}
+      </section>
+    )
+  }
   const scrollProducts = (direction) => {
     viewportRef.current?.scrollBy({
       left: direction * (viewportRef.current.clientWidth * 0.8),
