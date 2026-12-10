@@ -3406,6 +3406,7 @@ export default function App() {
     }
 
     const lineId = `${product.id}|${selection.size}|${selection.color}`
+    const colorImage = getColorImages(product, selection.color).find((image) => !image.unavailable)?.url
     setCheckoutError('')
     setCart((current) => {
       const found = current.find((item) => item.lineId === lineId)
@@ -3413,6 +3414,7 @@ export default function App() {
         ? current.map((item) => item.lineId === lineId
           ? {
             ...item,
+            image: colorImage || item.image,
             price: getProductPrice(product),
             original_price: Number(product.price),
             sale_price: product.sale_price,
@@ -3423,6 +3425,7 @@ export default function App() {
         : [...current, {
           ...product,
           ...selection,
+          image: colorImage || product.image,
           lineId,
           price: getProductPrice(product),
           original_price: Number(product.price),
