@@ -229,7 +229,9 @@ function parseCategoryItems(value, allowEmpty = false) {
 
 const legacyStoreCategoryAliases = new Map([
   ['track suits', 'Tracksuits & Co-ords'],
-  ['trousers', 'Pants & Trousers'],
+  ['pants & trousers', null],
+  ['trousers', 'Trousers'],
+  ['pants', 'Pants'],
 ])
 
 function normalizeStoreCategories(categories) {

@@ -34,7 +34,8 @@ with categories(name, items) as (
   values
     ('Shirts', array['Casual Shirts', 'Polo Shirts', 'Formal Shirts', 'Dress Shirts', 'Oxford Shirts', 'Denim Shirts', 'Linen Shirts', 'Printed Shirts', 'Oversized Shirts', 'China Collar Shirts']::text[]),
     ('Hoodies & Sweatshirts', array['Pullover Hoodies', 'Zip-Up Hoodies', 'Oversized Hoodies', 'Graphic Hoodies', 'Plain Hoodies', 'Fleece Hoodies', 'Crewneck Sweatshirts', 'Printed Sweatshirts']::text[]),
-    ('Pants & Trousers', array['Baggy Trousers', 'Cargo Pants', 'Wide-Leg Pants', 'Straight-Fit Pants', 'Slim-Fit Pants', 'Relaxed-Fit Pants', 'Jogger Pants', 'Parachute Pants', 'Chino Pants', 'Formal Trousers', 'Track Pants']::text[]),
+    ('Pants', array['Baggy Pants', 'Cargo Pants', 'Wide-Leg Pants', 'Straight-Fit Pants', 'Slim-Fit Pants', 'Relaxed-Fit Pants', 'Jogger Pants', 'Parachute Pants', 'Chino Pants', 'Track Pants', 'Denim Pants', 'Linen Pants', 'Palazzo Pants']::text[]),
+    ('Trousers', array['Baggy Trousers', 'Wide-Leg Trousers', 'Straight-Fit Trousers', 'Slim-Fit Trousers', 'Relaxed-Fit Trousers', 'Cargo Trousers', 'Chino Trousers', 'Formal Trousers', 'Palazzo Trousers', 'Pleated Trousers', 'Tapered Trousers', 'Striped Trousers']::text[]),
     ('Jeans', array['Baggy Jeans', 'Wide-Leg Jeans', 'Straight-Fit Jeans', 'Slim-Fit Jeans', 'Skinny Jeans', 'Relaxed-Fit Jeans', 'Ripped Jeans', 'Washed Jeans', 'Cargo Jeans', 'Flared Jeans']::text[]),
     ('Jackets', array['Denim Jackets', 'Bomber Jackets', 'Leather Jackets', 'Varsity Jackets', 'Puffer Jackets', 'Windbreaker Jackets', 'Biker Jackets', 'Oversized Jackets', 'Utility Jackets']::text[]),
     ('T-Shirts', array['Basic T-Shirts', 'Oversized T-Shirts', 'Graphic T-Shirts', 'Printed T-Shirts', 'Plain T-Shirts', 'Polo T-Shirts', 'Drop Shoulder T-Shirts', 'Half Sleeve T-Shirts', 'Full Sleeve T-Shirts']::text[]),
@@ -56,7 +57,8 @@ with categories(name, items) as (
   values
     ('Shirts', array['Casual Shirts', 'Polo Shirts', 'Formal Shirts', 'Dress Shirts', 'Oxford Shirts', 'Denim Shirts', 'Linen Shirts', 'Printed Shirts', 'Oversized Shirts', 'China Collar Shirts']::text[]),
     ('Hoodies & Sweatshirts', array['Pullover Hoodies', 'Zip-Up Hoodies', 'Oversized Hoodies', 'Graphic Hoodies', 'Plain Hoodies', 'Fleece Hoodies', 'Crewneck Sweatshirts', 'Printed Sweatshirts']::text[]),
-    ('Pants & Trousers', array['Baggy Trousers', 'Cargo Pants', 'Wide-Leg Pants', 'Straight-Fit Pants', 'Slim-Fit Pants', 'Relaxed-Fit Pants', 'Jogger Pants', 'Parachute Pants', 'Chino Pants', 'Formal Trousers', 'Track Pants']::text[]),
+    ('Pants', array['Baggy Pants', 'Cargo Pants', 'Wide-Leg Pants', 'Straight-Fit Pants', 'Slim-Fit Pants', 'Relaxed-Fit Pants', 'Jogger Pants', 'Parachute Pants', 'Chino Pants', 'Track Pants', 'Denim Pants', 'Linen Pants', 'Palazzo Pants']::text[]),
+    ('Trousers', array['Baggy Trousers', 'Wide-Leg Trousers', 'Straight-Fit Trousers', 'Slim-Fit Trousers', 'Relaxed-Fit Trousers', 'Cargo Trousers', 'Chino Trousers', 'Formal Trousers', 'Palazzo Trousers', 'Pleated Trousers', 'Tapered Trousers', 'Striped Trousers']::text[]),
     ('Jeans', array['Baggy Jeans', 'Wide-Leg Jeans', 'Straight-Fit Jeans', 'Slim-Fit Jeans', 'Skinny Jeans', 'Relaxed-Fit Jeans', 'Ripped Jeans', 'Washed Jeans', 'Cargo Jeans', 'Flared Jeans']::text[]),
     ('Jackets', array['Denim Jackets', 'Bomber Jackets', 'Leather Jackets', 'Varsity Jackets', 'Puffer Jackets', 'Windbreaker Jackets', 'Biker Jackets', 'Oversized Jackets', 'Utility Jackets']::text[]),
     ('T-Shirts', array['Basic T-Shirts', 'Oversized T-Shirts', 'Graphic T-Shirts', 'Printed T-Shirts', 'Plain T-Shirts', 'Polo T-Shirts', 'Drop Shoulder T-Shirts', 'Half Sleeve T-Shirts', 'Full Sleeve T-Shirts']::text[]),
@@ -84,7 +86,7 @@ where season is distinct from 'All-season';
 with category_aliases(legacy_name, canonical_name) as (
   values
     ('TRACK SUITS', 'Tracksuits & Co-ords'),
-    ('TROUSERS', 'Pants & Trousers')
+    ('TROUSERS', 'Trousers')
 )
 update public.store_categories as canonical
 set items = coalesce((
@@ -104,33 +106,76 @@ join public.store_categories as legacy
   on lower(trim(legacy.name)) = lower(alias.legacy_name)
 where lower(trim(canonical.name)) = lower(alias.canonical_name);
 
-with category_aliases(legacy_name, canonical_name) as (
-  values
-    ('TRACK SUITS', 'Tracksuits & Co-ords'),
-    ('TROUSERS', 'Pants & Trousers')
-)
-update public.products as product
-set main_category = canonical.name
-from category_aliases as alias
-join public.store_categories as legacy
-  on lower(trim(legacy.name)) = lower(alias.legacy_name)
-join public.store_categories as canonical
-  on lower(trim(canonical.name)) = lower(alias.canonical_name)
-where lower(trim(product.main_category)) = lower(trim(legacy.name));
+insert into public.store_categories (name, items)
+select 'Pants', array['Baggy Pants','Cargo Pants','Wide-Leg Pants','Straight-Fit Pants','Slim-Fit Pants','Relaxed-Fit Pants','Jogger Pants','Parachute Pants','Chino Pants','Track Pants','Denim Pants','Linen Pants','Palazzo Pants']::text[]
+where not exists (select 1 from public.store_categories where lower(trim(name)) = 'pants');
 
-with category_aliases(legacy_name, canonical_name) as (
-  values
-    ('TRACK SUITS', 'Tracksuits & Co-ords'),
-    ('TROUSERS', 'Pants & Trousers')
-)
-delete from public.store_categories as legacy
-using category_aliases as alias
-where lower(trim(legacy.name)) = lower(alias.legacy_name)
-  and exists (
-    select 1
-    from public.store_categories as canonical
-    where lower(trim(canonical.name)) = lower(alias.canonical_name)
-  );
+insert into public.store_categories (name, items)
+select 'Trousers', array['Baggy Trousers','Wide-Leg Trousers','Straight-Fit Trousers','Slim-Fit Trousers','Relaxed-Fit Trousers','Cargo Trousers','Chino Trousers','Formal Trousers','Palazzo Trousers','Pleated Trousers','Tapered Trousers','Striped Trousers']::text[]
+where not exists (select 1 from public.store_categories where lower(trim(name)) = 'trousers');
+
+update public.store_categories as trousers
+set items = (
+  select coalesce(array_agg(item order by position), '{}'::text[])
+  from (
+    select combined.item, combined.position
+    from unnest(trousers.items || (
+      select coalesce(array(
+        select item
+        from unnest(legacy.items) as item
+        where lower(trim(item)) like '%trouser%'
+           or lower(trim(item)) like '%pleated%'
+           or lower(trim(item)) like '%tapered%'
+           or lower(trim(item)) like '%striped%'
+           or lower(trim(item)) like '%formal%'
+      ), '{}'::text[])
+      from public.store_categories legacy
+      where lower(trim(legacy.name)) = 'pants & trousers'
+    )) with ordinality as combined(item, position)
+  ) distinct_items
+),
+updated_at = now()
+where lower(trim(trousers.name)) = 'trousers';
+
+update public.store_categories as pants
+set items = (
+  select coalesce(array_agg(distinct_item.item order by distinct_item.position), '{}'::text[])
+  from (
+    select combined.item, combined.position
+    from unnest(pants.items || (
+      select coalesce(array(
+        select item
+        from unnest(legacy.items) as item
+        where lower(trim(item)) not like '%trouser%'
+          and lower(trim(item)) not like '%pleated%'
+          and lower(trim(item)) not like '%tapered%'
+          and lower(trim(item)) not like '%striped%'
+          and lower(trim(item)) not like '%formal%'
+      ), '{}'::text[])
+      from public.store_categories legacy
+      where lower(trim(legacy.name)) = 'pants & trousers'
+    )) with ordinality as combined(item, position)
+  ) distinct_items
+),
+updated_at = now()
+where lower(trim(pants.name)) = 'pants';
+
+update public.products as product
+set main_category = case
+  when lower(trim(coalesce(product.subcategory, product.category, ''))) like '%trouser%'
+    or lower(trim(coalesce(product.subcategory, product.category, ''))) like '%formal%'
+    or lower(trim(coalesce(product.subcategory, product.category, ''))) like '%pleated%'
+    or lower(trim(coalesce(product.subcategory, product.category, ''))) like '%tapered%'
+    or lower(trim(coalesce(product.subcategory, product.category, ''))) like '%striped%'
+    then 'Trousers'
+  else 'Pants'
+end,
+subcategory = coalesce(nullif(product.subcategory, ''), product.category)
+where lower(trim(product.main_category)) in ('pants & trousers', 'trousers', 'pants');
+
+delete from public.store_categories
+where lower(trim(name)) in ('pants & trousers', 'trousers', 'track suits')
+  and lower(trim(name)) <> 'trousers';
 
 update public.products as product
 set main_category = category.name,

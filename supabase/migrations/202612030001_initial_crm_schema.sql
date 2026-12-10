@@ -515,7 +515,8 @@ on conflict (id) do update
 create table if not exists public.collection_images (
   collection_name text primary key check (
     collection_name in (
-      'Pants & Trousers',
+      'Pants',
+      'Trousers',
       'Shirts',
       'Casual Tops',
       'Innerwear & Basics',
