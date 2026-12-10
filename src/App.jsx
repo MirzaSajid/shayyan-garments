@@ -3407,6 +3407,7 @@ export default function App() {
 
     const lineId = `${product.id}|${selection.size}|${selection.color}`
     const colorImage = getColorImages(product, selection.color).find((image) => !image.unavailable)?.url
+    const onHomePage = getAppRouteFromHash() === 'home'
     setCheckoutError('')
     setCart((current) => {
       const found = current.find((item) => item.lineId === lineId)
@@ -3435,8 +3436,19 @@ export default function App() {
         }]
     })
     setConfiguringProduct(null)
-    setCartOpen(true)
+    if (onHomePage) setCartOpen(true)
+    else {
+      window.dispatchEvent(new CustomEvent('bag-item-added', {
+        detail: { name: product.name, image: colorImage || product.image, size: selection.size, color: selection.color, quantity: selection.quantity },
+      }))
+    }
   }
+
+  useEffect(() => {
+    const openBag = () => setCartOpen(true)
+    window.addEventListener('open-bag-request', openBag)
+    return () => window.removeEventListener('open-bag-request', openBag)
+  }, [])
 
   const updateQty = (lineId, change) => setCart((current) => {
     const selectedLine = current.find((item) => item.lineId === lineId)
