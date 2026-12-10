@@ -62,6 +62,20 @@
 .hero-image-winter-link { left:14%; width:31%; }
 .hero-image-summer-link { left:45%; width:29%; }
 .hero-image-link:focus-visible { outline:2px solid #fff; outline-offset:2px; }
+.hero-image-link { border-radius:6px; overflow:hidden; cursor:pointer; transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s,background .35s; }
+.hero-image-winter-link { transform:rotate(-3deg); }
+.hero-image-summer-link { transform:rotate(3deg); }
+.hero-image-link:before { content:''; position:absolute; inset:0; background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%); transform:translateX(-120%); transition:transform .8s ease; }
+.hero-image-link:after { position:absolute; left:50%; top:10px; padding:7px 14px; border-radius:999px; background:#111; color:#fff; font:700 10px 'Manrope',sans-serif; letter-spacing:.08em; text-transform:uppercase; white-space:nowrap; opacity:0; transform:translate(-50%,8px); transition:opacity .3s,transform .3s; }
+.hero-image-winter-link:after { content:'Shop Winter →'; }
+.hero-image-summer-link:after { content:'Shop Summer →'; }
+.hero-image-link:hover,.hero-image-link:focus-visible { box-shadow:0 0 0 3px rgba(255,255,255,.9),0 22px 44px rgba(20,16,8,.38); background:rgba(255,255,255,.08); }
+.hero-image-winter-link:hover,.hero-image-winter-link:focus-visible { transform:translateY(-10px) rotate(-1deg) scale(1.04); }
+.hero-image-summer-link:hover,.hero-image-summer-link:focus-visible { transform:translateY(-10px) rotate(1deg) scale(1.04); }
+.hero-image-link:hover:before,.hero-image-link:focus-visible:before { transform:translateX(120%); }
+.hero-image-link:hover:after,.hero-image-link:focus-visible:after { opacity:1; transform:translate(-50%,0); }
+@media(hover:none){ .hero-image-link:after { display:none; } }
+@media(prefers-reduced-motion:reduce){ .hero-image-link,.hero-image-link:before,.hero-image-link:after { transition:none; } .hero-image-link:hover { transform:none; } }
 .app.season-winter .hero-copy h1,.app.season-winter .section-heading h2 { color:#263847; }
 .app.season-winter .hero-copy>.eyebrow,.app.season-winter .hero-description,.app.season-winter .section-heading .eyebrow { color:#5f7180; }
 .app.season-winter .hero-copy .primary-button,.app.season-winter .shop-section .quick-add { background:#263847; }
