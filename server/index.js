@@ -1309,7 +1309,12 @@ app.use('/api', (_req, res) => {
   res.status(404).json({ error: 'CRM API route not found. Restart the dev server to load the latest routes.' })
 })
 
-app.use(express.static(distDirectory))
+app.use(express.static(distDirectory, {
+  setHeaders(res, filePath) {
+    if (/[\\/]assets[\\/]/.test(filePath)) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable')
+    else if (/\.(webp|png|jpe?g|svg)$/i.test(filePath)) res.setHeader('Cache-Control', 'public, max-age=604800')
+  },
+}))
 app.get(/.*/, (_req, res, next) => {
   res.sendFile(path.join(distDirectory, 'index.html'), (error) => {
     if (error) next(error)

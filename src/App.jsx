@@ -3872,7 +3872,11 @@ export default function App() {
           <div className="hero-image-wrap">
             <img
               className="hero-image"
-              src="/shayyan-hero.png"
+              src="/shayyan-hero.webp"
+              width="821"
+              height="768"
+              fetchPriority="high"
+              decoding="async"
               alt="Shayyan Garments boutique display with winter and summer collections"
             />
             <a className="hero-image-link hero-image-winter-link" href="#season-category-nav" onClick={(event) => selectSeason('Winter', event)} aria-label="Shop winter collection" />
