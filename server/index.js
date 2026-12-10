@@ -229,16 +229,60 @@ function parseCategoryItems(value, allowEmpty = false) {
 
 const legacyStoreCategoryAliases = new Map([
   ['track suits', 'Tracksuits & Co-ords'],
-  ['pants & trousers', null],
   ['trousers', 'Trousers'],
   ['pants', 'Pants'],
 ])
+
+const splitCategoryDefaults = {
+  pants: ['Baggy Pants', 'Cargo Pants', 'Wide-Leg Pants', 'Straight-Fit Pants', 'Slim-Fit Pants', 'Relaxed-Fit Pants', 'Jogger Pants', 'Parachute Pants', 'Chino Pants', 'Track Pants', 'Denim Pants', 'Linen Pants', 'Palazzo Pants'],
+  trousers: ['Baggy Trousers', 'Wide-Leg Trousers', 'Straight-Fit Trousers', 'Slim-Fit Trousers', 'Relaxed-Fit Trousers', 'Cargo Trousers', 'Chino Trousers', 'Formal Trousers', 'Palazzo Trousers', 'Pleated Trousers', 'Tapered Trousers', 'Striped Trousers'],
+}
+
+function isTrouserProductType(value) {
+  const normalized = String(value || '').trim().toLowerCase()
+  return /trouser|formal|pleated|tapered|striped/.test(normalized)
+}
+
+function mergeUniqueItems(...groups) {
+  return [...new Map(groups.flat().filter(Boolean).map((item) => [String(item).trim().toLowerCase(), String(item).trim()])).values()]
+}
 
 function normalizeStoreCategories(categories) {
   const normalized = (categories ?? []).map((category) => ({
     ...category,
     items: Array.isArray(category.items) ? [...category.items] : [],
   }))
+  const combinedIndex = normalized.findIndex((category) => String(category.name || '').trim().toLowerCase() === 'pants & trousers')
+  if (combinedIndex >= 0) {
+    const combined = normalized[combinedIndex]
+    const trouserItems = combined.items.filter(isTrouserProductType)
+    const pantItems = combined.items.filter((item) => !isTrouserProductType(item))
+    let pants = normalized.find((category) => String(category.name || '').trim().toLowerCase() === 'pants')
+    let trousers = normalized.find((category) => String(category.name || '').trim().toLowerCase() === 'trousers')
+
+    if (!pants) {
+      pants = { id: 'split-pants', name: 'Pants', items: [], season: combined.season, discount_percent: combined.discount_percent, featured: combined.featured, image_url: combined.image_url }
+      normalized.splice(combinedIndex, 0, pants)
+    }
+    if (!trousers) {
+      trousers = { id: 'split-trousers', name: 'Trousers', items: [], season: combined.season, discount_percent: combined.discount_percent, featured: combined.featured, image_url: combined.image_url }
+      normalized.splice(combinedIndex + 1, 0, trousers)
+    }
+    pants.items = mergeUniqueItems(splitCategoryDefaults.pants, pantItems, pants.items)
+    trousers.items = mergeUniqueItems(splitCategoryDefaults.trousers, trouserItems, trousers.items)
+    pants.featured ||= combined.featured
+    trousers.featured ||= combined.featured
+    pants.discount_percent = Math.max(Number(pants.discount_percent) || 0, Number(combined.discount_percent) || 0)
+    trousers.discount_percent = Math.max(Number(trousers.discount_percent) || 0, Number(combined.discount_percent) || 0)
+    normalized.splice(normalized.indexOf(combined), 1)
+  }
+
+  for (const category of normalized) {
+    const name = String(category.name || '').trim().toLowerCase()
+    if (name === 'pants') category.items = mergeUniqueItems(splitCategoryDefaults.pants, category.items)
+    if (name === 'trousers') category.items = mergeUniqueItems(splitCategoryDefaults.trousers, category.items)
+  }
+
   const categoriesByName = new Map(normalized.map((category) => [
     String(category.name || '').trim().toLowerCase(),
     category,
@@ -272,7 +316,10 @@ function normalizeProductMainCategories(products, categories) {
     category.name,
   ]))
   return (products ?? []).map((product) => {
-    const canonicalName = legacyStoreCategoryAliases.get(String(product.main_category || '').trim().toLowerCase())
+    const mainCategory = String(product.main_category || '').trim().toLowerCase()
+    const canonicalName = mainCategory === 'pants & trousers'
+      ? (isTrouserProductType(product.subcategory || product.category) ? 'Trousers' : 'Pants')
+      : legacyStoreCategoryAliases.get(mainCategory)
     const normalizedName = canonicalName && categoriesByName.get(canonicalName.toLowerCase())
     return normalizedName ? { ...product, main_category: normalizedName } : product
   })
