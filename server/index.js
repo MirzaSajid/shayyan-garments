@@ -283,6 +283,13 @@ function normalizeStoreCategories(categories) {
     if (name === 'trousers') category.items = mergeUniqueItems(splitCategoryDefaults.trousers, category.items)
   }
 
+  if (!normalized.some((category) => String(category.name || '').trim().toLowerCase() === 'pants')) {
+    normalized.push({ id: 'split-pants', name: 'Pants', items: splitCategoryDefaults.pants, season: 'All-season', discount_percent: 0, featured: false })
+  }
+  if (!normalized.some((category) => String(category.name || '').trim().toLowerCase() === 'trousers')) {
+    normalized.push({ id: 'split-trousers', name: 'Trousers', items: splitCategoryDefaults.trousers, season: 'All-season', discount_percent: 0, featured: false })
+  }
+
   const categoriesByName = new Map(normalized.map((category) => [
     String(category.name || '').trim().toLowerCase(),
     category,
