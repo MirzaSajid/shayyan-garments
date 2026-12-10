@@ -3569,13 +3569,6 @@ export default function App() {
     season,
     products: discountedProducts.filter((product) => effectiveProductSeason(product) === season),
   })).filter((group) => group.products.length > 0)
-  const featuredSeasonCategories = ['Winter', 'Summer'].map((season) => ({
-    season,
-    categories: categories.filter((category) =>
-      category.featured
-      && seasonProducts.some((product) => product.main_category === category.name && effectiveProductSeason(product) === season))
-      .slice(0, 4),
-  }))
   const visibleProducts = seasonProducts.filter((product) =>
     selectedCategory === 'New arrivals'
       ? product.new_arrival
@@ -3915,49 +3908,6 @@ export default function App() {
                 )
               })}
             </div>
-          </section>
-        )}
-
-        {selectedSeason === 'All' && (
-          <section className="featured-season-section" aria-label="Featured Winter and Summer categories">
-            {featuredSeasonCategories.map((group) => (
-              <div className={`featured-season-box featured-${group.season.toLowerCase()}`} key={group.season}>
-                <div className="featured-season-heading">
-                  <p>{group.season.toUpperCase()} EDIT</p>
-                  <h2>{group.season} Collection</h2>
-                </div>
-                <div className="featured-category-grid">
-                  {group.categories.length ? group.categories.map((category) => {
-                    const categoryProducts = seasonProducts.filter((product) =>
-                      (category.items || []).some((item) => normalizeProductType(item) === normalizeProductType(product.category)))
-                    const coverProduct = categoryProducts[0]
-                    return (
-                      <button
-                        className="featured-category-card"
-                        type="button"
-                        key={category.id || category.name}
-                        onClick={() => {
-                          setSelectedSeason(group.season)
-                          setSelectedCategory(category.name)
-                          window.requestAnimationFrame(() => {
-                            document.getElementById('shop')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
-                          })
-                        }}
-                      >
-                        <img src={category.image_url || category.image || coverProduct?.image} alt={category.name} />
-                        <span>
-                          <strong>{category.name}</strong>
-                          <small>{categoryProducts.length} styles</small>
-                        </span>
-                        <i><ArrowRight size={16} /></i>
-                      </button>
-                    )
-                  }) : (
-                    <p className="featured-category-empty">No featured categories yet. Add a {group.season} category in CRM and feature it here.</p>
-                  )}
-                </div>
-              </div>
-            ))}
           </section>
         )}
 

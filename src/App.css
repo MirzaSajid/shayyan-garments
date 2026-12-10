@@ -117,25 +117,6 @@
 .product-card:focus-within { border-color:rgba(138,112,73,.38); box-shadow:0 14px 32px rgba(35,30,22,.12); }
 .all-season-sections { display:flex; flex-direction:column; gap:44px; }
 .running-products { overflow:hidden; width:100%; }
-.featured-season-section { max-width:1440px; margin:0 auto; padding:42px 4.5% 20px; display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; box-sizing:border-box; }
-.featured-season-box { min-width:0; border:1px solid #d8d5cc; background:#f7f5ef; padding:18px; }
-.featured-winter { background:#eef2f5; }
-.featured-summer { background:#fbf4e8; }
-.featured-season-heading { margin-bottom:14px; }
-.featured-season-heading p { margin:0 0 5px; color:#7c6d58; font-size:9px; font-weight:700; letter-spacing:.14em; }
-.featured-winter .featured-season-heading p { color:#52697a; }
-.featured-summer .featured-season-heading p { color:#93643c; }
-.featured-season-heading h2 { margin:0; font-family:'Manrope',sans-serif; font-size:28px; letter-spacing:-.04em; }
-.featured-category-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
-.featured-category-empty { grid-column:1/-1; min-height:110px; margin:0; display:grid; place-items:center; background:rgba(255,255,255,.55); color:#777; font-size:11px; text-align:center; }
-.featured-category-card { position:relative; height:190px; border:0; padding:0; overflow:hidden; background:#ddd; text-align:left; cursor:pointer; color:#fff; }
-.featured-category-card img { width:100%; height:100%; object-fit:cover; filter:saturate(.72); transition:.35s; }
-.featured-category-card:hover img { transform:scale(1.035); }
-.featured-category-card:after { content:''; position:absolute; inset:0; background:linear-gradient(transparent 38%,rgba(0,0,0,.78)); }
-.featured-category-card span { position:absolute; z-index:1; left:14px; right:44px; bottom:12px; display:flex; flex-direction:column; }
-.featured-category-card strong { font-family:'Manrope',sans-serif; font-size:13px; }
-.featured-category-card small { margin-top:3px; font-size:9px; opacity:.75; }
-.featured-category-card i { position:absolute; z-index:1; right:10px; bottom:10px; width:34px; height:34px; border:1px solid rgba(255,255,255,.65); border-radius:50%; display:grid; place-items:center; }
 .homepage-season-group { border-top:1px solid #d8d6cf; padding-top:26px; }
 .homepage-season-group + .homepage-season-group { margin-top:44px; }
 .homepage-season-heading { display:flex; align-items:baseline; gap:12px; margin-bottom:16px; }
@@ -798,7 +779,6 @@ footer { background:#eee9df; color:#27241f; }
 .all-season-sections { gap:32px; } .all-season-season-group { padding-top:20px; } .all-season-season-heading { align-items:baseline; gap:9px; margin-bottom:18px; } .all-season-season-heading h3 { font-size:22px; } .all-season-type-group+.all-season-type-group { margin-top:24px; } .all-season-type-heading h4 { font-size:14px; }
 .discounted-section { padding:26px 16px 38px; } .discounted-section-heading h2 { font-size:24px; } .discounted-section-heading button { font-size:10px; } .discounted-product-grid { grid-template-columns:repeat(2,1fr); gap:22px 8px; }
 .running-product-card { width:220px; flex-basis:220px; } .running-product-card .product-image { height:250px; }
-.featured-season-section { grid-template-columns:1fr; padding:28px 16px 10px; } .featured-season-heading h2 { font-size:22px; } .featured-category-card { height:170px; }
 .all-products-running-section { padding:22px 16px 26px; } .all-products-running-heading h2 { font-size:21px; } .all-products-running-carousel { gap:7px; } .all-products-scroll-button { flex-basis:34px; width:34px; height:34px; } .all-products-running-card { width:190px; flex-basis:190px; } .all-products-running-card .product-image { height:230px; }
 .all-products-mobile-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 10px; }
 .all-products-mobile-card { min-width:0; animation:mobileCardIn .45s ease both; }
