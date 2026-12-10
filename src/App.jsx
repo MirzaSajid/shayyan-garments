@@ -1148,9 +1148,11 @@ function useCustomerDiscountRewards(session, refreshKey = 0) {
       const outcomeIndex = Number(result.outcome_index)
       setRotation((current) => {
         const currentAngle = ((current % 360) + 360) % 360
-        const targetAngle = (360 - (outcomeIndex * 45 + 22.5)) % 360
+        // Keep the result inside its prize slice, never on the dividing line.
+        const safeOffset = [-8, 7, -5, 5, -3, 3][Math.floor(Math.random() * 6)]
+        const targetAngle = (360 - outcomeIndex * 45 - safeOffset) % 360
         const angleToTarget = (targetAngle - currentAngle + 360) % 360
-        return current + 360 * 6 + angleToTarget
+        return current + 360 * 7 + angleToTarget
       })
       setSpinResult(result)
       setStatus((current) => ({
@@ -1163,7 +1165,7 @@ function useCustomerDiscountRewards(session, refreshKey = 0) {
         } : null,
         last_spin: { discount_percent: Number(result.discount_percent) },
       }))
-      const animationDelay = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 4600
+      const animationDelay = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 5800
       await new Promise((resolve) => window.setTimeout(resolve, animationDelay))
     } catch (requestError) {
       setError(requestError.message || 'Could not spin the wheel.')
