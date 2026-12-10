@@ -762,7 +762,7 @@ footer { background:#eee9df; color:#27241f; }
 .hero-signature:after { width:72%; left:14%; bottom:-7px; height:1px; transform:rotate(-4deg); }
 .hero-image-wrap { order:1; position:relative; isolation:isolate; overflow:hidden; z-index:1; width:100%; height:410px; flex:none; }
 .hero-image { object-position:center 42%; }
-.hero-image-wrap:before { height:62px; }
+.hero-image-wrap:before { height:84px; background:#f8f6ef; }
 .discount-ticker,
 .running-products,
 .all-products-running-window {
