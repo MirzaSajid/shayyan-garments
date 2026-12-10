@@ -2910,7 +2910,7 @@ function ShopPage({
           <span>{filteredProducts.length} {filteredProducts.length === 1 ? 'product' : 'products'}</span>
         </div>
         <div className="shop-filter-grid">
-          <label>Search<input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Product name or type" /></label>
+          <label>Search<input id="product-search-input" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Product name or type" /></label>
           <label>Main category<select value={resolvedMainCategory} onChange={(event) => updateMainCategory(event.target.value)}>
             <option value="">All categories</option>
             {categories.map((category) => <option value={category.name} key={category.id}>{category.name}</option>)}
@@ -3817,6 +3817,9 @@ export default function App() {
           )}
           <a href="#story" onClick={() => setMenuOpen(false)}>About Us</a>
           <a href="#contact" onClick={() => setMenuOpen(false)}>Contact</a>
+          <div className="mobile-nav-spin" onClick={() => setMenuOpen(false)}>
+            <StorefrontSpinLauncher inHeader />
+          </div>
         </nav>
         {menuOpen && (
           <button
@@ -3828,7 +3831,15 @@ export default function App() {
         )}
         <div className="header-actions">
           <StorefrontSpinLauncher inHeader />
-          <button className="icon-button" aria-label="Search products" onClick={() => { window.location.hash = 'shop' }}><Search size={20} /></button>
+          <button
+            className="icon-button mobile-search-button"
+            aria-label="Search products"
+            onClick={() => {
+              setMenuOpen(false)
+              window.location.hash = 'shop'
+              window.setTimeout(() => document.getElementById('product-search-input')?.focus(), 350)
+            }}
+          ><Search size={20} /></button>
           <a className="account-link" href="#account" aria-label="My account and orders"><UserRound size={17} /><span>My account</span></a>
           <button className="icon-button account-button" type="button" aria-label={`Wishlist with ${savedWishlistCount} products`} onClick={() => { window.location.hash = 'wishlist' }}>
             <Heart size={20} />
