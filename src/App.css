@@ -1025,6 +1025,26 @@ footer { background:#eee9df; color:#27241f; }
   .order-slip-print * { box-sizing:border-box; }
 }
 
+/* Main navbar polish (desktop) */
+@media(min-width:901px){
+.header { box-shadow:0 8px 26px rgba(40,32,18,.06); }
+.nav { gap:6px; }
+.nav>a,.nav-category-toggle { padding:9px 15px; border-radius:999px; transition:background .22s,color .22s,transform .22s,box-shadow .22s; }
+.nav>a:after { display:none; }
+.nav>a:hover,.nav-category:hover>.nav-category-toggle,.nav-category.open>.nav-category-toggle,.nav>a:focus-visible,.nav-category-toggle:focus-visible { background:#87673c; color:#fff; transform:translateY(-2px); box-shadow:0 8px 18px rgba(135,103,60,.3); outline:0; }
+.nav-category-toggle:hover svg,.nav-category:hover .nav-category-toggle svg,.nav-category.open .nav-category-toggle svg { color:#fff; }
+.nav>a.season-nav-active,.nav-category-toggle.selected { background:rgba(135,103,60,.14); color:#87673c; }
+.nav>a.season-nav-active:hover,.nav-category-toggle.selected:hover { background:#87673c; color:#fff; }
+.nav-category { padding:0; margin:0; }
+.nav-category:after { content:''; position:absolute; left:0; right:0; top:100%; height:16px; }
+.nav-category-menu { border-radius:22px; border-color:rgba(135,103,60,.16); }
+.nav-category-items a { border-radius:999px; padding:9px 14px; }
+.header-actions { gap:8px; }
+.icon-button,.cart-button,.account-link { border-radius:50%; transition:background .22s,color .22s,transform .22s,box-shadow .22s; }
+.icon-button:hover,.cart-button:hover,.account-link:hover,.icon-button:focus-visible,.cart-button:focus-visible,.account-link:focus-visible { background:#87673c; color:#fff; transform:translateY(-2px) scale(1.06); box-shadow:0 8px 18px rgba(135,103,60,.3); outline:0; }
+}
+@media(prefers-reduced-motion:reduce){ .nav>a,.nav-category-toggle,.icon-button,.cart-button,.account-link { transition:none; transform:none!important; } }
+
 /* Shop page header and filters polish */
 .shop-page-header { box-shadow:0 6px 22px rgba(40,32,18,.05); }
 .shop-page-header nav { align-items:center; gap:8px; }
